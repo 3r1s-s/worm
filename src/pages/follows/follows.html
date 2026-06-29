@@ -1,0 +1,147 @@
+<script>
+    import { api } from "/src/scripts/api.js";
+    import { createLoadMoreButton, listIsLastPage, listItems, setLoadMoreLoading, userRow } from "/src/scripts/list-utils.js";
+    import { toast } from "/src/components/md-toast.js";
+
+    let _requestId = 0;
+    let _page = 1;
+    let _loading = false;
+    let _done = false;
+    let _username = '';
+    let _type = 'followers';
+    let _loadMoreButton = null;
+    let _titleRequestId = 0;
+
+    export function setup(ctx) {
+        ctx.type = ctx.type === 'following' ? 'following' : 'followers';
+        ctx.heading = ctx.type === 'following' ? 'Following' : 'Followers';
+        _username = ctx.username;
+        _type = ctx.type;
+    }
+
+    export function mounted(container, ctx = {}) {
+        _username = ctx.username;
+        _type = ctx.type === 'following' ? 'following' : 'followers';
+        _page = 1;
+        _done = false;
+        _loading = false;
+
+        _loadMoreButton = createLoadMoreButton('Load more users');
+        _loadMoreButton.addEventListener('click', loadUsers);
+        container.querySelector('#loader')?.insertAdjacentElement('afterend', _loadMoreButton);
+
+        updateTitle();
+        loadTitleCount();
+        loadUsers();
+    }
+
+    export function unmount() {
+        _requestId++;
+        _titleRequestId++;
+        _loadMoreButton = null;
+    }
+
+    function baseTitle() {
+        return _type === 'following' ? 'Following' : 'Followers';
+    }
+
+    function updateTitle(count = null) {
+        const title = count === null ? baseTitle() : `${baseTitle()} (${count})`;
+        document.querySelector('w-titlebar')?.setAttribute('w-title', title);
+        document.title = `@${_username} ${title} - Worm`;
+    }
+
+    async function loadTitleCount() {
+        const requestId = ++_titleRequestId;
+
+        try {
+            const user = await api(`/users/${encodeURIComponent(_username)}`);
+            if (requestId !== _titleRequestId) return;
+
+            const count = _type === 'following'
+                ? user.stats?.following
+                : user.stats?.followers;
+            if (typeof count === 'number') updateTitle(count);
+        } catch {
+        }
+    }
+
+    async function loadUsers() {
+        if (_loading || _done) return;
+
+        const requestId = ++_requestId;
+        const page = _page;
+        const loader = document.getElementById('loader');
+        const list = document.getElementById('follows-list');
+        const state = document.getElementById('follows-state');
+        _loading = true;
+
+        if (page === 1 && loader) {
+            loader.style.display = 'flex';
+        } else {
+            setLoadMoreLoading(_loadMoreButton, true);
+        }
+
+        try {
+            const data = await api(`/users/${encodeURIComponent(_username)}/${_type}?page=${page}`);
+            if (requestId !== _requestId) return;
+
+            const users = listItems(data, ['users', _type, 'results']);
+            if (page === 1 && list) list.innerHTML = '';
+
+            if (users.length) {
+                list?.insertAdjacentHTML('beforeend', users.map(user => userRow(user)).join(''));
+                if (state) state.innerText = '';
+                _done = listIsLastPage(data);
+                if (!_done) _page++;
+            } else {
+                _done = true;
+                if (page === 1 && state) {
+                    state.innerText = _type === 'following'
+                        ? `@${_username} is not following anyone.`
+                        : `@${_username} has no followers.`;
+                }
+            }
+        } catch (err) {
+            console.error("Failed to load follows:", err);
+            if (state) state.innerText = 'Could not load users.';
+            toast.show({ text: 'Failed to load users.' });
+        } finally {
+            if (requestId === _requestId) {
+                _loading = false;
+                if (loader) loader.style.display = 'none';
+                setLoadMoreLoading(_loadMoreButton, false);
+                if (_loadMoreButton) _loadMoreButton.style.display = _done ? 'none' : 'flex';
+            }
+        }
+    }
+</script>
+
+<style>
+    .follows-list {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+    }
+
+    .follows-state {
+        padding: 1rem 1.5rem;
+        color: var(--md-sys-color-on-surface-variant);
+        background: var(--md-sys-color-surface-container);
+        border-radius: 4px;
+    }
+
+    .follows-state:empty {
+        display: none;
+    }
+</style>
+
+<title>@{username} {heading} - Worm</title>
+<w-titlebar w-title="{heading}" show-back="true"></w-titlebar>
+<div class="content" data-page="follows">
+    <div id="follows-list" class="follows-list"></div>
+    <div id="follows-state" class="follows-state"></div>
+    <div class="loader" id="loader">
+        <md-loader></md-loader>
+    </div>
+</div>

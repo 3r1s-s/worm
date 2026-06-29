@@ -1,26 +1,26 @@
 <script>
     import { storage } from "/src/scripts/storage.js";
-    import { apiSWR } from "/src/scripts/api.js";
+    import { api } from "/src/scripts/api.js";
     import { PostCard } from "/src/components/w-post.js";
+    import { createLoadMoreButton, listIsLastPage, listItems, setLoadMoreLoading } from "/src/scripts/list-utils.js";
+    import { toast } from "/src/components/md-toast.js";
 
-    let _cancel = null;
+    let _requestId = 0;
+    let _page = 1;
+    let _loading = false;
+    let _done = false;
+    let _loadMoreButton = null;
 
-    async function renderFeed(data) {
-        const loader = document.getElementById('loader');
-        if (!loader) return;
+    async function renderFeed(data, reset = false) {
+        const postList = document.getElementById('post-list');
+        if (!postList) return 0;
 
-        if (!storage.get('session')) {
-            loader.insertAdjacentHTML('beforebegin', '<div style="padding: 1rem;text-align: center;"><i>Sign in to see your feed.</i></div>');
-            loader.style.display = 'none';
-            return;
-        }
+        if (reset) postList.innerHTML = '';
 
-        const postsHTML = (await Promise.all((data.posts || []).map(post => PostCard(post)))).join('');
-        const existing = document.querySelectorAll('.content[data-page="feed"] > .post:not(.newpost)');
-        existing.forEach(el => el.remove());
-
-        loader.insertAdjacentHTML('beforebegin', postsHTML);
-        loader.style.display = 'none';
+        const posts = listItems(data, ['posts', 'results']);
+        const postsHTML = (await Promise.all(posts.map(post => PostCard(post)))).join('');
+        postList.insertAdjacentHTML('beforeend', postsHTML);
+        return posts.length;
     }
 
     export function setup(ctx) {
@@ -28,12 +28,67 @@
     }
 
     export function mounted(container, ctx) {
-        const endpoint = `/users/${storage.get('user')}/following/posts`;
-        _cancel = apiSWR(endpoint, {}, renderFeed);
+        _page = 1;
+        _done = false;
+        _loading = false;
+
+        _loadMoreButton = createLoadMoreButton('Load more posts');
+        _loadMoreButton.addEventListener('click', loadFeed);
+        document.getElementById('loader')?.insertAdjacentElement('afterend', _loadMoreButton);
+
+        loadFeed();
     }
 
     export function unmount() {
-        if (_cancel) { _cancel(); _cancel = null; }
+        _requestId++;
+        _loadMoreButton = null;
+    }
+
+    async function loadFeed() {
+        if (_loading || _done) return;
+
+        const loader = document.getElementById('loader');
+        const postList = document.getElementById('post-list');
+
+        if (!storage.get('session')) {
+            if (postList) {
+                postList.innerHTML = '<div style="padding: 1rem;text-align: center;"><i>Sign in to see your feed.</i></div>';
+            }
+            if (loader) loader.style.display = 'none';
+            if (_loadMoreButton) _loadMoreButton.style.display = 'none';
+            _done = true;
+            return;
+        }
+
+        const requestId = ++_requestId;
+        const page = _page;
+        _loading = true;
+
+        if (page === 1 && loader) {
+            loader.style.display = 'flex';
+        } else {
+            setLoadMoreLoading(_loadMoreButton, true);
+        }
+
+        try {
+            const username = storage.get('user');
+            const data = await api(`/users/${encodeURIComponent(username)}/following/posts?page=${page}`);
+            if (requestId !== _requestId) return;
+
+            const count = await renderFeed(data, page === 1);
+            _done = count === 0 || listIsLastPage(data);
+            if (!_done) _page++;
+        } catch (err) {
+            console.error("Failed to load following feed:", err);
+            toast.show({ text: 'Failed to load feed.' });
+        } finally {
+            if (requestId === _requestId) {
+                _loading = false;
+                if (loader) loader.style.display = 'none';
+                setLoadMoreLoading(_loadMoreButton, false);
+                if (_loadMoreButton) _loadMoreButton.style.display = _done ? 'none' : 'flex';
+            }
+        }
     }
 </script>
 
@@ -55,6 +110,7 @@
         </div>
         <md-ripple></md-ripple>
     </div>
+    <div id="post-list" class="post-list"></div>
     <div class="loader" id="loader">
         <md-loader></md-loader>
     </div>

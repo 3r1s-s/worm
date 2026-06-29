@@ -11,7 +11,8 @@
         const loader = document.getElementById('loader');
         if (!loader) return;
 
-        const postsHTML = (await Promise.all((data.posts || []).map(post => PostCard(post)))).join('');
+        const posts = data.posts || data.results || [];
+        const postsHTML = (await Promise.all(posts.map(post => PostCard(post)))).join('');
         const existing = document.querySelectorAll('.content[data-page="explore"] > .post');
         existing.forEach(el => el.remove());
 

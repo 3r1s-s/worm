@@ -1,11 +1,18 @@
 <script>
     import { storage } from "/src/scripts/storage.js";
-    import { apiSWR } from "/src/scripts/api.js";
+    import { api, apiSWR } from "/src/scripts/api.js";
     import { PostCard } from "/src/components/w-post.js";
     import { loadPage } from "/src/scripts/router.js";
+    import { createLoadMoreButton, findUserInList, listIsLastPage, listItems, setLoadMoreLoading } from "/src/scripts/list-utils.js";
+    import { toast } from "/src/components/md-toast.js";
 
     let _cancelProfile = null;
-    let _cancelPosts = null;
+    let _postsRequestId = 0;
+    let _postsPage = 1;
+    let _postsLoading = false;
+    let _postsDone = false;
+    let _postsUsername = '';
+    let _loadMoreButton = null;
 
     function renderProfile(user) {
         if (user.name) {
@@ -49,6 +56,7 @@
 
         const followButton = document.querySelector('.follow-button');
         const followText = followButton.querySelector('.follow-text');
+        followButton.dataset.id = user.name;
         if (storage.get('user') == user.name) {
             followText.innerText = 'Edit Profile';
             followButton.dataset.action = 'edit-profile';
@@ -56,13 +64,57 @@
         } else {
             followText.innerText = 'Follow';
             followButton.dataset.action = 'follow';
+            followButton.classList.remove('edit-profile');
+            updateFollowState(user);
         }
 
         document.getElementById('profile-buttons').style.display = 'block';
     }
 
-    async function renderPosts(feedPosts) {
-        if (feedPosts.pinned && feedPosts.pinned.length > 0) {
+    function getDirectFollowState(user) {
+        const keys = ['following', 'followed', 'isFollowing', 'is_following'];
+        for (const key of keys) {
+            if (typeof user[key] === 'boolean') return user[key];
+        }
+        if (typeof user.relationship?.following === 'boolean') return user.relationship.following;
+        return null;
+    }
+
+    function setFollowButton(following) {
+        const followButton = document.querySelector('.follow-button');
+        const followText = followButton?.querySelector('.follow-text');
+        if (!followButton || followButton.dataset.action === 'edit-profile') return;
+
+        followButton.dataset.action = following ? 'unfollow' : 'follow';
+        followButton.classList.toggle('following', following);
+        if (followText) followText.innerText = following ? 'Following' : 'Follow';
+    }
+
+    async function updateFollowState(user) {
+        const direct = getDirectFollowState(user);
+        if (direct !== null) {
+            setFollowButton(direct);
+            return;
+        }
+
+        if (!storage.get('session')) {
+            setFollowButton(false);
+            return;
+        }
+
+        try {
+            const data = await api(`/users/${encodeURIComponent(user.name)}/followers`);
+            const followers = listItems(data, ['users', 'followers', 'results']);
+            const followButton = document.querySelector('.follow-button');
+            if (!followButton || followButton.dataset.id !== user.name) return;
+            setFollowButton(findUserInList(followers, storage.get('user')));
+        } catch {
+            setFollowButton(false);
+        }
+    }
+
+    async function renderPosts(feedPosts, reset = false) {
+        if (reset && feedPosts.pinned && feedPosts.pinned.length > 0) {
             const pContainer = document.getElementById('pinned-container');
             if (pContainer) {
                 const pinnedCard = await PostCard(feedPosts.pinned[0]);
@@ -71,22 +123,60 @@
                     '<span class="pin-indicator" style="position: absolute; top: 12px; right: 12px; opacity: 0.5;"><md-icon name="pin"></md-icon></span>' +
                     '</div>';
             }
-        } else {
+        } else if (reset) {
             const pContainer = document.getElementById('pinned-container');
             if (pContainer) pContainer.remove();
         }
 
         document.querySelectorAll('.skeleton-post').forEach(el => el.remove());
 
+        const postList = document.getElementById('post-list');
+        if (!postList) return;
+        if (reset) postList.innerHTML = '';
+
+        const posts = listItems(feedPosts, ['posts', 'results']);
+        const postsHTML = (await Promise.all(posts.map(post => PostCard(post)))).join('');
+        postList.insertAdjacentHTML('beforeend', postsHTML);
+        return posts.length;
+    }
+
+    function updateLoadMoreButton() {
+        if (!_loadMoreButton) return;
+        _loadMoreButton.style.display = _postsDone ? 'none' : 'flex';
+    }
+
+    async function loadPosts() {
+        if (_postsLoading || _postsDone) return;
+
+        const requestId = ++_postsRequestId;
+        const page = _postsPage;
         const loader = document.getElementById('loader');
-        if (!loader) return;
+        _postsLoading = true;
 
-        const existing = document.querySelectorAll('.content[data-page="feed"] > .post:not(.skeleton-post)');
-        existing.forEach(el => el.remove());
+        if (page === 1 && loader) {
+            loader.style.display = 'flex';
+        } else {
+            setLoadMoreLoading(_loadMoreButton, true);
+        }
 
-        const postsHTML = (await Promise.all((feedPosts.posts || []).map(post => PostCard(post)))).join('');
-        loader.insertAdjacentHTML('beforebegin', postsHTML);
-        loader.style.display = 'none';
+        try {
+            const data = await api(`/users/${encodeURIComponent(_postsUsername)}/posts?page=${page}`);
+            if (requestId !== _postsRequestId) return;
+
+            const count = await renderPosts(data, page === 1);
+            _postsDone = count === 0 || listIsLastPage(data);
+            if (!_postsDone) _postsPage++;
+        } catch (err) {
+            console.error("Failed to load profile posts:", err);
+            toast.show({ text: 'Failed to load posts.' });
+        } finally {
+            if (requestId === _postsRequestId) {
+                _postsLoading = false;
+                if (loader) loader.style.display = 'none';
+                setLoadMoreLoading(_loadMoreButton, false);
+                updateLoadMoreButton();
+            }
+        }
     }
 
     export function setup(params) {
@@ -102,12 +192,20 @@
     export function mounted(container, params) {
         const username = params.username;
         _cancelProfile = apiSWR(`/users/${username}`, {}, renderProfile, () => loadPage('404'));
-        _cancelPosts = apiSWR(`/users/${username}/posts`, {}, renderPosts);
+        _postsUsername = username;
+        _postsPage = 1;
+        _postsDone = false;
+        _postsLoading = false;
+        _loadMoreButton = createLoadMoreButton('Load more posts');
+        _loadMoreButton.addEventListener('click', loadPosts);
+        document.getElementById('loader')?.insertAdjacentElement('afterend', _loadMoreButton);
+        loadPosts();
     }
 
     export function unmount() {
         if (_cancelProfile) { _cancelProfile(); _cancelProfile = null; }
-        if (_cancelPosts) { _cancelPosts(); _cancelPosts = null; }
+        _postsRequestId++;
+        _loadMoreButton = null;
     }
 </script>
 
@@ -210,6 +308,20 @@
         color: var(--md-sys-color-on-surface);
     }
 
+    .follow-button:disabled {
+        opacity: 0.7;
+        cursor: default;
+    }
+
+    .profile-stat-link {
+        color: inherit;
+        text-decoration: none;
+    }
+
+    .profile-stat-link:hover {
+        text-decoration: underline;
+    }
+
     #bio {
         line-height: 1.2;
     }
@@ -291,8 +403,8 @@
         </div>
         <div class="profile-info bottom">
             <div>
-                <span class="stats">Followers: <span id="followers">{followers}</span> - Following: <span
-                        id="following">{following}</span></span>
+                <span class="stats"><a class="profile-stat-link" href="/@{username}/followers">Followers: <span id="followers">{followers}</span></a> - <a class="profile-stat-link" href="/@{username}/following">Following: <span
+                        id="following">{following}</span></a></span>
             </div>
             <div>
                 <span class="date" id="user-date">Joined: {joined}</span>
@@ -300,6 +412,7 @@
         </div>
     </div>
     {pinned}
+    <div id="post-list" class="post-list"></div>
     <div class="loader" id="loader">
         <md-loader></md-loader>
     </div>

@@ -2,6 +2,7 @@
     import { api } from "/src/scripts/api.js";
     import { PostCard } from "/src/components/w-post.js";
     import { router } from "/src/scripts/router.js";
+    import { userRow } from "/src/scripts/list-utils.js";
 
     export function setup(ctx) {
         const params = new URLSearchParams(location.search);
@@ -99,7 +100,7 @@
 
         if (usersContainer) {
             usersContainer.innerHTML = users.length
-                ? users.map(user => UserResult(user)).join('')
+                ? users.map(user => userRow(user)).join('')
                 : '<div class="empty-search-state">No users found.</div>';
         }
 
@@ -110,21 +111,6 @@
 
         if (postsContainer) postsContainer.style.display = activeTab === 'posts' ? 'flex' : 'none';
         if (usersContainer) usersContainer.style.display = activeTab === 'users' ? 'flex' : 'none';
-    }
-
-    function UserResult(user) {
-        return `
-            <a class="search-user" href="/@${user.name}">
-                <div class="search-user-pfp">
-                    <img src="https://api.wasteof.money/users/${user.name}/picture" class="pfp" alt="">
-                </div>
-                <div class="search-user-info">
-                    <div class="search-user-name">@${user.name}</div>
-                    <div class="search-user-bio">${user.bio || ''}</div>
-                </div>
-                <md-ripple></md-ripple>
-            </a>
-        `;
     }
 
     export function unmount() {

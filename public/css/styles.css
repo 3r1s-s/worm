@@ -343,6 +343,70 @@ button {
     cursor: pointer;
 }
 
+.post-list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.load-more-post {
+    appearance: none;
+    border: none;
+    width: 100%;
+    justify-content: center;
+    align-items: center;
+    min-height: 72px;
+    font: inherit;
+    color: var(--md-sys-color-on-surface);
+    position: relative;
+    overflow: hidden;
+}
+
+.load-more-post:disabled {
+    cursor: default;
+}
+
+.load-more-label {
+    margin: auto;
+}
+
+.user-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 1.5rem;
+    border-radius: 4px;
+    position: relative;
+    overflow: hidden;
+    background: var(--md-sys-color-surface-container);
+    color: var(--md-sys-color-on-surface) !important;
+    text-decoration: none !important;
+}
+
+.user-row-pfp {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    overflow: hidden;
+    flex-shrink: 0;
+}
+
+.user-row-info {
+    min-width: 0;
+}
+
+.user-row-name {
+    font-weight: 600;
+}
+
+.user-row-bio {
+    color: var(--md-sys-color-on-surface-container-variant);
+    font-size: 0.9em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
 .post-container {
     display: flex;
     flex-direction: column;

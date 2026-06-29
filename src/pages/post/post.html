@@ -6,9 +6,16 @@
     import { timeAgo } from "/src/scripts/utils.js";
     import { PostCard, formatPost } from "/src/components/w-post.js";
     import { contextMenu } from "/src/scripts/context.js";
+    import { createLoadMoreButton, listIsLastPage, listItems, setLoadMoreLoading } from "/src/scripts/list-utils.js";
+    import { toast } from "/src/components/md-toast.js";
 
     let _cancelPost = null;
-    let _cancelComments = null;
+    let _commentsRequestId = 0;
+    let _commentsPage = 1;
+    let _commentsLoading = false;
+    let _commentsDone = false;
+    let _commentsPostId = '';
+    let _commentsLoadMoreButton = null;
 
     export function setup(ctx) {
         ctx.id = ctx.id || '';
@@ -67,7 +74,14 @@
             renderPost(post);
         }, () => loadPage('404'));
 
-        loadComments(ctx.id, commentsContainer);
+        _commentsPostId = ctx.id;
+        _commentsPage = 1;
+        _commentsDone = false;
+        _commentsLoading = false;
+        _commentsLoadMoreButton = createLoadMoreButton('Load more comments');
+        _commentsLoadMoreButton.addEventListener('click', () => loadComments(commentsContainer));
+        commentsContainer?.insertAdjacentElement('afterend', _commentsLoadMoreButton);
+        loadComments(commentsContainer);
 
         commentsContainer?.addEventListener('click', event => {
             const toggle = event.target.closest('.show-replies');
@@ -88,18 +102,54 @@
 
     export function unmount() {
         if (_cancelPost) { _cancelPost(); _cancelPost = null; }
-        if (_cancelComments) { _cancelComments(); _cancelComments = null; }
+        _commentsRequestId++;
+        _commentsLoadMoreButton = null;
     }
 
-    function loadComments(postId, commentsContainer) {
+    async function loadComments(commentsContainer) {
         if (!commentsContainer) return;
-        _cancelComments = apiSWR('/posts/' + encodeURIComponent(postId) + '/comments', {}, data => {
-            if (!commentsContainer.isConnected) return;
-            const comments = data.comments || [];
-            commentsContainer.innerHTML = comments.length
-                ? comments.map(comment => commentCard(comment)).join('')
-                : '<div class="post-page-state">No comments yet.</div>';
-        });
+        if (_commentsLoading || _commentsDone) return;
+
+        const requestId = ++_commentsRequestId;
+        const page = _commentsPage;
+        _commentsLoading = true;
+
+        if (page === 1) {
+            commentsContainer.innerHTML = '<div class="post-page-loading"><md-loader></md-loader></div>';
+        } else {
+            setLoadMoreLoading(_commentsLoadMoreButton, true);
+        }
+
+        try {
+            const data = await api('/posts/' + encodeURIComponent(_commentsPostId) + `/comments?page=${page}`);
+            if (requestId !== _commentsRequestId || !commentsContainer.isConnected) return;
+
+            const comments = listItems(data, ['comments', 'results']);
+            if (page === 1) commentsContainer.innerHTML = '';
+
+            if (comments.length) {
+                commentsContainer.insertAdjacentHTML('beforeend', comments.map(comment => commentCard(comment)).join(''));
+                _commentsDone = listIsLastPage(data);
+                if (!_commentsDone) _commentsPage++;
+            } else {
+                _commentsDone = true;
+                if (page === 1) {
+                    commentsContainer.innerHTML = '<div class="post-page-state">No comments yet.</div>';
+                }
+            }
+        } catch (err) {
+            console.error("Failed to load comments:", err);
+            toast.show({ text: 'Failed to load comments.' });
+            if (requestId === _commentsRequestId && commentsContainer.isConnected && page === 1) {
+                commentsContainer.innerHTML = '<div class="post-page-state">Could not load comments.</div>';
+            }
+        } finally {
+            if (requestId === _commentsRequestId) {
+                _commentsLoading = false;
+                setLoadMoreLoading(_commentsLoadMoreButton, false);
+                if (_commentsLoadMoreButton) _commentsLoadMoreButton.style.display = _commentsDone ? 'none' : 'flex';
+            }
+        }
     }
 
     async function loadReplies(commentId, toggle, repliesContainer) {

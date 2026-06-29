@@ -35,6 +35,8 @@ router.add("/settings", "settings");
 router.add("/posts/:id", "post");
 router.add("/notifications", "notifications");
 router.add("/search/*", "search");
+router.add("/@:username/followers", params => loadPage("follows", { ...params, type: "followers" }));
+router.add("/@:username/following", params => loadPage("follows", { ...params, type: "following" }));
 router.add("/@:username/*", "profile");
 router.add("/users/:username", "users"); // legacy url
 router.add("/login", "login");
@@ -70,7 +72,7 @@ function init() {
     }).catch(err => { });
 }
 
-document.addEventListener('click', e => {
+document.addEventListener('click', async e => {
     const button = e.target.closest('[data-action]');
 
     if (!button) return;
@@ -145,16 +147,53 @@ document.addEventListener('click', e => {
             break;
 
         case 'follow':
+        case 'unfollow': {
+            if (!requireAuth('You need to be signed in to follow users.')) break;
 
+            const username = button.dataset.id;
+            if (!username) break;
+
+            const nextFollowing = action === 'follow';
+            const text = button.querySelector('.follow-text');
+            const followersEl = document.getElementById('followers');
+            const previous = {
+                action,
+                text: text?.innerText,
+                following: button.classList.contains('following'),
+                count: followersEl ? Number(followersEl.innerText) || 0 : null,
+            };
+
+            button.disabled = true;
+            setFollowButtonState(button, nextFollowing);
+            if (followersEl && previous.count !== null) {
+                followersEl.innerText = Math.max(0, previous.count + (nextFollowing ? 1 : -1));
+            }
+
+            try {
+                await api(`/users/${encodeURIComponent(username)}/followers`, { method: 'POST' });
+                haptic();
+            } catch (err) {
+                button.dataset.action = previous.action;
+                button.classList.toggle('following', previous.following);
+                if (text && previous.text) text.innerText = previous.text;
+                if (followersEl && previous.count !== null) followersEl.innerText = previous.count;
+                toast.show({ text: 'Failed to update follow.' });
+            } finally {
+                button.disabled = false;
+            }
             break;
-
-        case 'unfollow':
-
-            break;
+        }
 
         default: console.log('unknown action', action, id)
     }
 });
+
+function setFollowButtonState(button, following) {
+    const text = button.querySelector('.follow-text');
+    button.dataset.action = following ? 'unfollow' : 'follow';
+    button.classList.toggle('following', following);
+    if (text) text.innerText = following ? 'Following' : 'Follow';
+}
 
 document.addEventListener('click', e => {
     const post = e.target.closest('.post.unfocused[id]');
