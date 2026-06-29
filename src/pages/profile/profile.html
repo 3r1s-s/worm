@@ -48,12 +48,17 @@
         }
 
         const followButton = document.querySelector('.follow-button');
+        const followText = followButton.querySelector('.follow-text');
         if (storage.get('user') == user.name) {
-            followButton.innerText = 'Edit Profile';
+            followText.innerText = 'Edit Profile';
             followButton.dataset.action = 'edit-profile';
+            followButton.classList.add('edit-profile');
         } else {
+            followText.innerText = 'Follow';
             followButton.dataset.action = 'follow';
         }
+
+        document.getElementById('profile-buttons').style.display = 'block';
     }
 
     async function renderPosts(feedPosts) {
@@ -195,6 +200,16 @@
         transition: background 0.2s var(--transition-function);
     }
 
+    .follow-button.edit-profile {
+        background-color: var(--md-sys-color-surface-container-highest);
+        color: var(--md-sys-color-on-surface);
+    }
+
+    .follow-button.following {
+        background-color: transparent;
+        color: var(--md-sys-color-on-surface);
+    }
+
     #bio {
         line-height: 1.2;
     }
@@ -260,14 +275,14 @@
                     <span class="profile-badge" id="admin"></span>
                 </div>
             </div>
-            <div class="profile-section" style="margin-top: calc(10% + 5px);">
+            <div class="profile-section" style="margin-top: calc(10% + 5px);display: none;" id="profile-buttons">
                 <md-icon-button id="profile-more" data-dropdown="profile-context" data-id="{username}"
                     style="margin-right: 4px;">
                     <md-icon name="more_vert"></md-icon>
                 </md-icon-button>
                 <button class="follow-button">
                     <md-ripple></md-ripple>
-                    <span>Follow</span>
+                    <span class="follow-text">Follow</span>
                 </button>
             </div>
         </div>

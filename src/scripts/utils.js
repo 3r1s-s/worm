@@ -71,7 +71,7 @@ export function copystr(text) {
 }
 
 export function toTop() {
-    app.scrollTo({
+    window.scrollTo({
         top: 0,
     });
 }

@@ -39,7 +39,7 @@ router.add("/@:username/*", "profile");
 router.add("/users/:username", "users"); // legacy url
 router.add("/login", "login");
 router.add("/debug", "debug");
-router.add("/credits", "credits");
+router.add("/acknowledgements", "acknowledgements");
 
 router.setNotFound(() => loadPage("404"));
 

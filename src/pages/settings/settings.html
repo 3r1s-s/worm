@@ -4,6 +4,7 @@
     import { toast } from '/src/components/md-toast.js';
     import { modals } from '/src/components/md-modals.js';
     import { router } from '/src/scripts/router.js';
+    import { toTop } from '/src/scripts/utils.js';
 
     function refreshImages(container, username) {
         const t = Date.now();
@@ -27,6 +28,7 @@
         ctx.username = storage.get('user') || '';
 
         ctx.bio = '';
+        toTop();
     }
 
     export function mounted(container) {
@@ -629,5 +631,6 @@
     <div class="footer">
         <a href="https://wasteof.money/privacy" target="_blank">Privacy</a>
         <a href="https://wasteof.money/rules" target="_blank">Terms</a>
+        <a href="/acknowledgements">Acknowledgements</a>
     </div>
 </div>
