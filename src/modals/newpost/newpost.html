@@ -1,0 +1,196 @@
+<style>
+    .modal-content {
+        padding: 24px 24px 0px;
+    }
+
+    .g {
+        display: flex;
+        margin-bottom: 4px;
+        font-weight: 500;
+    }
+
+    .new-post-pfp {
+        width: 36px;
+        height: 36px;
+        border-radius: 100px;
+    }
+
+    .g-header {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex: 1;
+
+        user-select: none;
+        -webkit-user-select: none;
+    }
+
+    .post-input {
+        width: 100%;
+        min-height: 0px;
+        overflow-y: hidden;
+        resize: none;
+        outline: none;
+        border: none;
+        background-color: var(--md-sys-color-surface-container);
+        color: var(--md-sys-color-on-surface);
+        border-radius: 0px;
+        padding: 0px;
+        box-sizing: border-box;
+        font-family: inherit;
+        font-size: 1rem;
+
+        max-height: 420px;
+    }
+
+    .post-input::placeholder {
+        color: var(--md-sys-color-on-surface-variant);
+        user-select: none;
+        -webkit-user-select: none;
+    }
+
+    .post-options {
+        margin-top: 6px;
+    }
+
+    .post-option {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 20px;
+        height: 20px;
+        border: none;
+        background-color: transparent;
+        cursor: pointer;
+        padding: 0;
+        color: var(--md-sys-color-on-surface-variant);
+    }
+
+    .newpost-attachments {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 8px;
+    }
+
+    .newpost-attachment {
+        position: relative;
+        width: 80px;
+        height: 80px;
+        border-radius: 8px;
+        overflow: hidden;
+        background-size: cover;
+        background-position: center;
+        background-color: var(--md-sys-color-surface-container-high);
+        flex-shrink: 0;
+    }
+
+    .newpost-remove-attachment {
+        position: absolute;
+        top: 4px;
+        right: 4px;
+        background: rgba(0, 0, 0, 0.55);
+        border: none;
+        color: #fff;
+        border-radius: 50%;
+        width: 20px;
+        height: 20px;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0;
+    }
+
+    .newpost-preview {
+        pointer-events: none;
+        user-select: none;
+        -webkit-user-select: none;
+    }
+
+    .newpost-preview-label {
+        font-size: 0.75rem;
+        font-weight: 500;
+        color: var(--md-sys-color-on-surface-variant);
+        margin-bottom: 4px;
+        padding-left: 2px;
+    }
+
+    .newpost-preview-loading {
+        display: flex;
+        align-items: center;
+        padding: 8px 0;
+    }
+
+    #post-preview:not(:empty) {
+        margin-bottom: 8px;
+        padding-bottom: 8px;
+        border-bottom: 1px solid var(--md-sys-color-outline-variant);
+    }
+
+    #repost-preview:not(:empty) {
+        margin-top: 8px;
+        padding-top: 8px;
+        border-top: 1px solid var(--md-sys-color-outline-variant);
+    }
+
+    #post-preview .post,
+    #repost-preview .post {
+        max-height: 160px;
+        overflow-y: auto;
+    }
+
+    .newpost-comment-preview-card {
+        background: var(--md-sys-color-surface-container-high);
+        border-radius: 8px;
+        padding: 8px 12px;
+        max-height: 160px;
+        overflow-y: auto;
+    }
+
+    .newpost-comment-preview-author {
+        display: block;
+        font-size: 0.8rem;
+        font-weight: 500;
+        color: var(--md-sys-color-on-surface-variant);
+        margin-bottom: 4px;
+    }
+
+    .newpost-comment-preview-content {
+        font-size: 0.85rem;
+        overflow: hidden;
+        display: -webkit-box;
+        -webkit-line-clamp: 3;
+        -webkit-box-orient: vertical;
+    }
+</style>
+
+<div class="modal" style="width: 100%;max-width: 540px;min-height: 300px;height: auto;">
+    <div class="modal-content">
+        <div class="g">
+            <div class="g-header">
+                <div class="post-header-pfp">
+                    <img class="new-post-pfp" id="pfp" src="https://api.wasteof.money/users/{username}/picture" />
+                </div>
+                <div class="post-header-info">
+                    <span class="post-header-username" id="username">@{username}</span>
+                </div>
+            </div>
+            <md-icon-button id="close-modal">
+                <md-icon name="close"></md-icon>
+            </md-icon-button>
+        </div>
+        <div id="post-preview" class="newpost-preview"></div>
+        <textarea placeholder="What's happening?" class="post-input" style="height: 24px;"></textarea>
+        <div class="post-options">
+            <button class="post-option" id="append-image">
+                <md-icon name="add_photo" width="16px" height="16px"></md-icon>
+            </button>
+        </div>
+        <div class="newpost-attachments"></div>
+        <div id="repost-preview" class="newpost-preview"></div>
+    </div>
+    <div class="modal-options">
+        <md-button id="open-another-modal" width="100px" variant="tonal">Post</md-button>
+    </div>
+</div>

@@ -1,0 +1,63 @@
+<style>
+    .revisions-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 20px 20px 8px;
+        flex-shrink: 0;
+    }
+
+    .revisions-title {
+        font-size: 1.1rem;
+        font-weight: 500;
+    }
+
+    .revisions-list {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        padding: 8px 16px 16px;
+        overflow-y: auto;
+        max-height: 60vh;
+    }
+
+    .revision-item {
+        background: var(--md-sys-color-surface-container-high);
+        border-radius: 10px;
+        padding: 12px;
+    }
+
+    .revision-meta {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 6px;
+        font-size: 0.78rem;
+        color: var(--md-sys-color-on-surface-variant);
+    }
+
+    .revision-badge {
+        background: var(--md-sys-color-primary-container);
+        color: var(--md-sys-color-on-primary-container);
+        border-radius: 100px;
+        padding: 1px 8px;
+        font-size: 0.72rem;
+        font-weight: 500;
+    }
+
+    .revision-content {
+        font-size: 0.88rem;
+        line-height: 1.4;
+    }
+</style>
+
+<div class="modal"
+    style="width: 100%; max-width: 480px; height: auto; display: flex; flex-direction: column;user-select: none;-webkit-user-select: none;">
+    <div class="revisions-header">
+        <span class="revisions-title">Edit history</span>
+        <md-icon-button id="close-modal">
+            <md-icon name="close"></md-icon>
+        </md-icon-button>
+    </div>
+    <div class="revisions-list" id="revisions-list"></div>
+</div>

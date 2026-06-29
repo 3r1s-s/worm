@@ -1,0 +1,218 @@
+<style>
+    .setting-name {
+        margin: 2rem 0 1.5rem 0;
+        font-size: 2rem;
+        font-weight: 500;
+        font-variation-settings: "ROND" 100;
+        font-feature-settings: "ss02" on, "liga" off, "clig" off;
+        user-select: none;
+        -webkit-user-select: none;
+    }
+
+    .settings-group {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        margin-bottom: 16px;
+
+        border-radius: 20px;
+        overflow: hidden;
+    }
+
+    .settings-section {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        margin-bottom: 16px;
+    }
+
+    .settings-section.row {
+        flex-direction: row;
+        flex-wrap: wrap;
+        gap: 1.5rem;
+    }
+
+    .settings-item {
+        --border-radius-top: 6px;
+        --border-radius-bottom: 6px;
+
+        background-color: var(--md-sys-color-surface-container);
+        color: var(--md-sys-color-on-surface);
+        text-decoration: none !important;
+
+        padding: 1rem;
+        user-select: none;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+
+        position: relative;
+        overflow: hidden;
+        flex-shrink: 0;
+    }
+
+    .settings-item:hover {
+        cursor: pointer;
+    }
+
+    .settings-item.toggle {
+        cursor: pointer;
+    }
+
+    .settings-item {
+        border-radius: var(--border-radius-top) var(--border-radius-top) var(--border-radius-bottom) var(--border-radius-bottom);
+    }
+
+    .settings-info {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+    }
+
+    .settings-item-title {
+        font-size: 1rem;
+        font-weight: 500;
+    }
+
+    .settings-item-sub {
+        font-size: 0.875rem;
+        font-weight: 400;
+        opacity: 0.9;
+    }
+
+    .settings-item-icon {
+        width: 40px;
+        height: 40px;
+        background: var(--md-sys-color-secondary-container);
+        border-radius: 100px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+
+    .settings-item-leading {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+    }
+
+    .accordion {
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .accordion>.settings-item {
+        margin-bottom: 0px;
+        transition: margin-bottom 0.3s ease;
+    }
+
+    .accordion-content {
+        gap: 0;
+        display: flex;
+        flex-direction: column;
+        max-height: 0px;
+
+        transition: gap 0.3s ease, max-height 0.3s ease;
+    }
+
+    .open .accordion-content {
+        gap: 2px;
+    }
+
+    .open>.settings-item {
+        margin-bottom: 2px;
+    }
+
+    .accordion .settings-action {
+        transition: transform 0.3s ease;
+        transform: rotate(-90deg);
+    }
+
+    .accordion.open .settings-action {
+        transform: rotate(90deg);
+    }
+</style>
+<title>Credits - Worm</title>
+<div class="content">
+    <h1 class="setting-name">Credits</h1>
+    <div class="settings-group">
+        <a class="settings-item" href="https://wasteof.money" target="_blank" rel="noopener noreferrer">
+            <div class="settings-item-leading">
+                <div class="settings-info">
+                    <span class="settings-item-title">wasteof.money</span>
+                </div>
+            </div>
+            <div class="settings-action">
+                <md-icon name="chevron"></md-icon>
+            </div>
+            <md-ripple></md-ripple>
+        </a>
+        <a class="settings-item" href="https://github.com/oscarkey/cropper.js" target="_blank"
+            rel="noopener noreferrer">
+            <div class="settings-item-leading">
+                <div class="settings-info">
+                    <span class="settings-item-title">cropper.js</span>
+                </div>
+            </div>
+            <div class="settings-action">
+                <md-icon name="chevron"></md-icon>
+            </div>
+            <md-ripple></md-ripple>
+        </a>
+        <a class="settings-item" href="https://vitejs.dev/" target="_blank" rel="noopener noreferrer">
+            <div class="settings-item-leading">
+                <div class="settings-info">
+                    <span class="settings-item-title">vite</span>
+                </div>
+            </div>
+            <div class="settings-action">
+                <md-icon name="chevron"></md-icon>
+            </div>
+            <md-ripple></md-ripple>
+        </a>
+        <a class="settings-item" href="https://www.npmjs.com/package/socket.io-client" target="_blank"
+            rel="noopener noreferrer">
+            <div class="settings-item-leading">
+                <div class="settings-info">
+                    <span class="settings-item-title">socket.io-client</span>
+                </div>
+            </div>
+            <div class="settings-action">
+                <md-icon name="chevron"></md-icon>
+            </div>
+            <md-ripple></md-ripple>
+        </a>
+    </div>
+
+    <div class="settings-group">
+        <a class="settings-item" href="https://fonts.google.com/specimen/Google+Sans+Flex" target="_blank"
+            rel="noopener noreferrer">
+            <div class="settings-item-leading">
+                <div class="settings-info">
+                    <span class="settings-item-title">google sans flex</span>
+                </div>
+            </div>
+            <div class="settings-action">
+                <md-icon name="chevron"></md-icon>
+            </div>
+            <md-ripple></md-ripple>
+        </a>
+    </div>
+
+    <div class="settings-group">
+        <a class="settings-item" href="https://eris.cafe" target="_blank" rel="noopener noreferrer">
+            <div class="settings-item-leading">
+                <div class="settings-info">
+                    <span class="settings-item-title">eris</span>
+                    <span class="settings-item-sub">did everything else</span>
+                </div>
+            </div>
+            <div class="settings-action">
+                <md-icon name="chevron"></md-icon>
+            </div>
+            <md-ripple></md-ripple>
+        </a>
+    </div>
+</div>

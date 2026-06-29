@@ -1,0 +1,204 @@
+import { storage } from "/src/scripts/storage.js";
+import { api } from "/src/scripts/api.js";
+import { sanitize } from "/src/scripts/utils.js";
+import { modals } from "/src/components/md-modals.js";
+import { toast } from "/src/components/md-toast.js";
+import { router } from "/src/scripts/router.js";
+import { PostCard } from "/src/components/w-post.js";
+
+export default function newpostModal(params, closeThisModal, modalWrapper) {
+    const root = modalWrapper || document;
+    const isComment = !!params?.postId;
+    const isRepost = !!params?.repostId;
+    const isEdit = !!params?.editId;
+
+    root.querySelector('#close-modal')?.addEventListener('click', closeThisModal);
+
+    const username = storage.get('user');
+    const pfp = root.querySelector('#pfp');
+    if (pfp) pfp.src = `https://api.wasteof.money/users/${username}/picture`;
+    const usernameSpan = root.querySelector('#username');
+    if (usernameSpan) usernameSpan.innerText = `@${username}`;
+
+    const input = root.querySelector('.post-input');
+    if (input) {
+        input.placeholder = isComment
+            ? 'Write a comment...'
+            : isRepost
+                ? 'What do you think about this post?'
+                : "What's happening?";
+        input.addEventListener('input', () => {
+            input.style.height = '24px';
+            input.style.height = `${input.scrollHeight}px`;
+        });
+        input.addEventListener('keydown', (e) => {
+            if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+                e.preventDefault();
+                submitBtn?.click();
+            }
+        });
+    }
+
+    const submitBtn = root.querySelector('#open-another-modal');
+    if (submitBtn) submitBtn.textContent = isComment ? 'Reply' : isRepost ? 'Repost' : isEdit ? 'Save' : 'Post';
+
+    // Post preview (comment = above input, repost = below attachments)
+    if (isComment || isRepost) {
+        const container = root.querySelector(isComment ? '#post-preview' : '#repost-preview');
+        if (isComment && params.parentPreview) {
+            container.innerHTML = `
+                <div class="newpost-preview-label">Replying to</div>
+                <div class="newpost-comment-preview-card">
+                    <span class="newpost-comment-preview-author">@${params.parentPreview.author}</span>
+                    <div class="newpost-comment-preview-content post-content">${params.parentPreview.contentHtml}</div>
+                </div>
+            `;
+        } else {
+            const previewId = isComment ? params.postId : params.repostId;
+            const label = isComment ? 'Replying to' : 'Reposting';
+            loadPreview(previewId, container, label);
+        }
+    }
+
+    // Image attachments
+    const images = [];
+    const attachmentsContainer = root.querySelector('.newpost-attachments');
+    const appendImageBtn = root.querySelector('#append-image');
+
+    // if (isComment && appendImageBtn) appendImageBtn.style.display = 'none';
+    // wo.m actually does support images in comments
+
+    function renderAttachments() {
+        if (!attachmentsContainer) return;
+        attachmentsContainer.innerHTML = '';
+        images.forEach((url, i) => {
+            const el = document.createElement('div');
+            el.className = 'newpost-attachment';
+            el.style.backgroundImage = `url('${url}')`;
+
+            const removeBtn = document.createElement('button');
+            removeBtn.className = 'newpost-remove-attachment';
+            removeBtn.innerHTML = '<md-icon name="close" width="12px" height="12px"></md-icon>';
+            removeBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                images.splice(i, 1);
+                renderAttachments();
+            });
+
+            el.appendChild(removeBtn);
+            attachmentsContainer.appendChild(el);
+        });
+    }
+
+    if (isEdit && params.editContent) {
+        const { text, images: existingImages } = parsePostContent(params.editContent);
+        if (input && text) {
+            input.value = text;
+            requestAnimationFrame(() => {
+                input.style.height = '24px';
+                input.style.height = `${input.scrollHeight}px`;
+            });
+        }
+        images.push(...existingImages);
+        renderAttachments();
+    }
+
+    appendImageBtn?.addEventListener('click', () => {
+        modals.open('prompt', {
+            title: 'Attach an image',
+            placeholder: 'https://',
+            confirmLabel: 'Attach',
+            onConfirm: (url) => {
+                images.push(url);
+                renderAttachments();
+            },
+        });
+    });
+
+    submitBtn?.addEventListener('click', async () => {
+        const content = input?.value?.trim();
+        const isEmpty = !content && images.length === 0;
+
+        if (isEmpty && !isRepost) {
+            modals.open('alert', { title: 'Post cannot be blank!' });
+            return;
+        }
+
+        const imgHtml = images.map(url => `<img src="${url}">`).join('');
+        const html = content ? `<p>${sanitize(content)}</p>${imgHtml}` : imgHtml;
+
+        submitBtn.disabled = true;
+        await modals.open('working', {
+            label: isEdit ? 'Saving...' : isComment ? 'Sending reply...' : isRepost ? 'Sending repost...' : 'Sending post...', dismissible: false,
+            onDismiss: () => { submitBtn.disabled = false; },
+        });
+
+        try {
+            if (isEdit) {
+                await api(`/posts/${params.editId}`, {
+                    method: 'PUT',
+                    body: JSON.stringify({ post: html }),
+                });
+                modals.closeLast();
+                closeThisModal();
+                toast.show({ text: 'Post updated.' });
+            } else if (isComment) {
+                const comment = await api(`/posts/${params.postId}/comments`, {
+                    method: 'POST',
+                    body: JSON.stringify({ content: html, parent: params.parentId ?? null }),
+                });
+                modals.closeLast();
+                closeThisModal();
+                toast.show({
+                    text: 'Comment posted.',
+                    button: { label: 'View', action: () => router.navigate(`/posts/${params.postId}#comments-${comment.id}`) },
+                });
+            } else {
+                const body = isRepost
+                    ? { post: html, repost: params.repostId }
+                    : { post: html };
+                const post = await api('/posts', {
+                    method: 'POST',
+                    body: JSON.stringify(body),
+                });
+                modals.closeLast();
+                closeThisModal();
+                toast.show({
+                    text: isRepost ? 'Repost sent!' : 'Post sent!',
+                    button: { label: 'View', action: () => router.navigate(`/posts/${post.id}`) },
+                });
+            }
+        } catch (err) {
+            console.error('Failed to submit:', err);
+            modals.closeLast();
+        }
+    });
+
+    return () => { };
+}
+
+function parsePostContent(html) {
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    const paragraphs = Array.from(doc.body.querySelectorAll('p'));
+    const text = paragraphs.length > 0
+        ? paragraphs.map(p => p.textContent).join('\n')
+        : doc.body.textContent;
+    const images = Array.from(doc.body.querySelectorAll('img')).map(img => img.src);
+    return { text, images };
+}
+
+async function loadPreview(postId, container, label) {
+    if (!container) return;
+
+    container.innerHTML = `<div class="newpost-preview-label">${label}</div><div class="newpost-preview-loading"><md-loader></md-loader></div>`;
+
+    try {
+        const post = await api('/posts/' + postId);
+        if (container.isConnected) {
+            const previewHtml = await PostCard(post, true);
+            container.innerHTML = `<div class="newpost-preview-label">${label}</div>${previewHtml}`;
+        }
+    } catch {
+        if (container.isConnected) container.innerHTML = '';
+    }
+}

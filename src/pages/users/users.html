@@ -1,0 +1,18 @@
+<script>
+    //redirect to new profile url
+    // /users/name to /@name
+
+    import { router } from '/src/scripts/router.js';
+
+    //get username from url
+    const username = window.location.pathname.split('/')[2];
+    router.navigate(`/@${username}`);
+</script>
+
+<div class="content" data-page="users">
+    <div class="users">
+        <div class="loader" id="loader">
+            <md-loader></md-loader>
+        </div>
+    </div>
+</div>

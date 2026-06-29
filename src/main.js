@@ -1,0 +1,543 @@
+import { router, loadPage } from './scripts/router.js';
+
+// components
+import './components/md-input.js';
+import './components/md-checkbox.js';
+import './components/md-filter-chip.js';
+import './components/md-button.js';
+import './components/md-icon-button.js';
+import './components/md-loader.js';
+import './components/md-icon.js';
+import './components/md-switch.js';
+import './components/md-progressbar.js';
+import './components/md-slider.js';
+import './components/md-ripple.js';
+import './components/md-field.js';
+
+import { modals } from './components/md-modals.js';
+import { toast } from './components/md-toast.js';
+import { sidebar } from './components/w-sidebar.js';
+import { tabBar } from './components/w-tab-bar.js';
+import './components/w-titlebar.js';
+
+import { check, api, loveCache, lovePost } from './scripts/api.js';
+import { startPolling, markAllRead } from './scripts/notifications.js';
+import { storage } from './scripts/storage.js';
+import { haptic } from './scripts/haptics.js';
+import { contextMenu } from './scripts/context.js';
+import { initSocket } from './scripts/socket.js';
+
+export const splash = document.querySelector('.splash');
+
+router.add("/", "home");
+router.add("/explore", "explore");
+router.add("/settings", "settings");
+router.add("/posts/:id", "post");
+router.add("/notifications", "notifications");
+router.add("/search/*", "search");
+router.add("/@:username/*", "profile");
+router.add("/users/:username", "users"); // legacy url
+router.add("/login", "login");
+router.add("/debug", "debug");
+router.add("/credits", "credits");
+
+router.setNotFound(() => loadPage("404"));
+
+router.navigate(router.location(), false);
+
+function init() {
+    splash.innerHTML = `<div class="splash-logo"><md-icon name="logo" width="128" height="128"></md-icon></div>`
+
+    sidebar.setup();
+    tabBar.setup();
+    document.getElementById('sidebar-left').innerHTML = sidebar.render();
+    sidebar.mounted(document.getElementById('sidebar-left'));
+    document.getElementById('mobile-tab-bar').innerHTML = tabBar.render();
+    tabBar.mounted(document.getElementById('mobile-tab-bar'));
+
+    applyTheme();
+    startPolling();
+
+    if (storage.get('session')) initSocket();
+
+    check().then(res => {
+        if (res.ok) {
+            splash.classList.remove('open');
+            setTimeout(() => {
+                splash.classList.add('hidden');
+            }, 200);
+        }
+    }).catch(err => { });
+}
+
+document.addEventListener('click', e => {
+    const button = e.target.closest('[data-action]');
+
+    if (!button) return;
+    e.stopPropagation();
+
+
+    const action = button.dataset.action;
+    const id = button.dataset.id;
+
+    const requireAuth = (msg) => {
+        if (!storage.get('session')) {
+            modals.open('alert', {
+                title: 'Log in required',
+                message: msg,
+                okLabel: 'Log In',
+                cancel: 'Cancel',
+                onConfirm: () => {
+                    const currentPath = window.location.pathname + window.location.search + window.location.hash;
+                    router.navigate(`/login?redirect=${encodeURIComponent(currentPath)}`);
+                }
+            });
+            return false;
+        }
+        return true;
+    };
+
+    switch (action) {
+        case 'love': {
+            lovePost(id);
+            break;
+        }
+
+        case 'repost':
+            if (!requireAuth('You need to be signed in to repost.')) break;
+            modals.open("newpost", { repostId: id });
+            break;
+
+        case 'comment': {
+            if (!requireAuth('You need to be signed in to comment.')) break;
+            const postId = button.dataset.id || button.dataset.post;
+            const parentId = button.dataset.parent || null;
+            let parentPreview = null;
+            if (parentId) {
+                const commentEl = button.closest('.post.comment');
+                parentPreview = {
+                    author: button.dataset.author || '',
+                    contentHtml: commentEl?.querySelector('.post-content')?.innerHTML || '',
+                };
+            }
+            modals.open("newpost", { postId, parentId, parentPreview });
+            break;
+        }
+
+        case 'profile':
+            e.preventDefault();
+            router.navigate(`/@${id}`);
+            break;
+
+        case 'tag':
+            e.preventDefault();
+            router.navigate(`/search?q=%23${id}`);
+            break;
+
+        case 'newpost':
+            if (!requireAuth('You need to be signed in to post.')) break;
+            modals.open("newpost", {});
+            break;
+
+        case 'edit-profile':
+            if (!requireAuth('You need to be signed in to edit your profile.')) break;
+            router.navigate('/settings');
+            break;
+
+        case 'follow':
+
+            break;
+
+        case 'unfollow':
+
+            break;
+
+        default: console.log('unknown action', action, id)
+    }
+});
+
+document.addEventListener('click', e => {
+    const post = e.target.closest('.post.unfocused[id]');
+
+    if (!post) return;
+    if (e.target.closest('a, .post-action, .mention, .hashtag')) return;
+    router.navigate(`/posts/${post.id}`);
+});
+
+document.addEventListener('click', e => {
+    const mention = e.target.closest('a[data-action="profile"]');
+
+    if (!mention) return;
+    e.preventDefault();
+    router.navigate(`/@${mention.dataset.id}`);
+});
+
+window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
+
+document.addEventListener('keydown', e => {
+    const mod = e.ctrlKey || e.metaKey;
+    if (!mod) return;
+
+    if (e.key === '/') {
+        e.preventDefault();
+        modals.open('shortcuts');
+    }
+
+    if (e.key === 'Escape') {
+        e.preventDefault();
+        markAllRead().then(() => {
+            toast.show({ text: 'Notifications marked as read.' });
+        });
+    }
+});
+
+
+function applyTheme() {
+    let savedTheme = storage.get('theme') || 'system';
+    let baseTheme = savedTheme === 'system'
+        ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+        : savedTheme;
+    const useBoring = storage.settings.get('appearance-tinting');
+    const finalTheme = useBoring ? `boring-${baseTheme}` : baseTheme;
+    document.documentElement.classList.remove('light', 'dark', 'boring-light', 'boring-dark');
+    document.documentElement.classList.add(finalTheme);
+}
+
+contextMenu.register('post-context', (e, el) => {
+    const id = el.dataset.id;
+    const isOwner = el.dataset.owner === storage.get('user');
+    const isPinned = el.dataset.pinned === 'true';
+    const postUrl = `https://wasteof.money/posts/${id}`;
+
+    const common = [
+        {
+            label: 'Copy link',
+            icon: "copy",
+            action: () => {
+                const url = `https://wasteof.eris.cafe/posts/${id}`;
+                navigator.clipboard.writeText(url);
+
+                toast.show({ text: 'Link copied' });
+            }
+        },
+        {
+            label: 'Share',
+            icon: "share",
+            action: () => {
+                try {
+                    navigator.share({ title: 'Post', url: window.location.href });
+                } catch {
+                    modals.open('alert', { title: 'Error', message: 'Failed to share post' });
+                }
+            }
+        },
+        {
+            label: 'View on wasteof.money',
+            icon: "new_tab",
+            action: () => window.open(`${postUrl}?from=worm&redirect=false`, '_blank')
+        },
+        "separator",
+    ];
+
+    if (isOwner) {
+        return [
+            ...common,
+            {
+                label: 'Edit',
+                icon: 'edit',
+                action: async () => {
+                    const post = await api('/posts/' + id).catch(() => null);
+                    modals.open('newpost', { editId: id, editContent: post?.content || '' });
+                }
+            },
+            {
+                label: isPinned ? 'Unpin' : 'Pin',
+                icon: 'pin',
+                action: () => {
+                    modals.open('alert', {
+                        title: isPinned ? 'Unpin post' : 'Pin post',
+                        message: isPinned
+                            ? 'Unpin this post from your profile?'
+                            : 'Pin this post to your profile?',
+                        cancel: 'Cancel',
+                        okLabel: isPinned ? 'Unpin' : 'Pin',
+                        onConfirm: async () => {
+                            try {
+                                await api(`/posts/${id}/${isPinned ? 'unpin' : 'pin'}`, { method: 'POST' });
+                                toast.show({ text: isPinned ? 'Post unpinned.' : 'Post pinned.' });
+                            } catch {
+                                toast.show({ text: 'Failed to update pin.' });
+                            }
+                        },
+                    });
+                }
+            },
+            {
+                label: 'Delete',
+                icon: 'delete',
+                danger: true,
+                action: () => {
+                    modals.open('alert', {
+                        title: 'Delete post',
+                        message: 'This cannot be undone.',
+                        cancel: 'Cancel',
+                        okLabel: 'Delete',
+                        onConfirm: async () => {
+                            try {
+                                await api(`/posts/${id}`, { method: 'DELETE' });
+                                router.navigate('/');
+                                toast.show({ text: 'Post deleted.' });
+                            } catch {
+                                toast.show({ text: 'Failed to delete post.' });
+                            }
+                        },
+                    });
+                }
+            },
+        ];
+    }
+
+    return [
+        ...common,
+        {
+            label: 'Report',
+            icon: "flag",
+            danger: true,
+            action: () => modals.open('report', { id })
+        },
+    ];
+});
+
+contextMenu.register('comment-context', (e, el) => {
+    return [
+        {
+            label: 'Copy link',
+            icon: "copy",
+            action: () => {
+                const id = el.dataset.id;
+                const postid = el.dataset.post;
+                const url = `https://wasteof.eris.cafe/posts/${postid}#comments-${id}`;
+                navigator.clipboard.writeText(url);
+
+                toast.show({ text: 'Link copied' });
+            }
+        },
+        {
+            label: 'Share',
+            icon: "share",
+            action: () => {
+                const id = el.dataset.id;
+                const postid = el.dataset.post;
+                const url = `https://wasteof.eris.cafe/posts/${postid}#comments-${id}`;
+                navigator.share({
+                    title: 'Comment',
+                    url: url
+                });
+            }
+        },
+        {
+            label: 'View on wasteof.money',
+            icon: "new_tab",
+            action: () => {
+                const id = el.dataset.id;
+                const postid = el.dataset.post;
+                const url = `https://wasteof.money/posts/${postid}?from=worm&redirect=false#comments-${id}`;
+                window.open(url, '_blank');
+            }
+        },
+        "separator",
+        {
+            label: 'Report',
+            icon: "flag",
+            danger: true,
+            action: () => {
+                modals.open('report', {
+                    id: el.dataset.id
+                });
+            }
+        }
+    ];
+});
+
+contextMenu.register('profile-context', (e, el) => {
+    const username = el.dataset.id;
+    return [
+        {
+            label: 'Copy link',
+            icon: "copy",
+            action: () => {
+                const url = `https://wasteof.eris.cafe/@${username}`;
+                navigator.clipboard.writeText(url);
+
+                toast.show({ text: 'Link copied' });
+            }
+        },
+        {
+            label: 'Share',
+            icon: "share",
+            action: () => {
+                const url = `https://wasteof.eris.cafe/@${username}`;
+                try {
+                    navigator.share({
+                        title: `@${username}`,
+                        url: url
+                    });
+                } catch (err) {
+                    modals.open('alert', {
+                        title: 'Error',
+                        message: 'Failed to share profile'
+                    });
+                }
+            }
+        },
+        {
+            label: 'View on wasteof.money',
+            icon: "new_tab",
+            action: () => {
+                const url = `https://wasteof.money/users/${username}?from=worm&redirect=false`;
+                window.open(url, '_blank');
+            }
+        },
+        "separator",
+        {
+            label: 'Report',
+            icon: "flag",
+            danger: true,
+            disabled: true,
+            action: () => {
+                modals.open('report', {
+                    id: username
+                });
+            }
+        },
+        {
+            label: 'Block',
+            icon: "block",
+            danger: true,
+            disabled: true,
+            action: () => {
+                modals.open('report', {
+                    id: username
+                });
+            }
+        },
+    ];
+});
+
+let handleKeydownCmd;
+let handleClickOutsideCmd;
+let handleEnterCmd;
+
+function toggleCmdPalette(open) {
+    const cmd = document.querySelector('.command-palette-outer');
+    const input = document.querySelector('.command-palette-input');
+
+    if (open) {
+        if (cmd.classList.contains('open')) return;
+        cmd.classList.add('open');
+
+        handleKeydownCmd = (e) => {
+            if (e.key === 'Escape') {
+                toggleCmdPalette(false);
+            }
+        };
+
+        handleClickOutsideCmd = (e) => {
+            if (!document.querySelector('.command-palette').contains(e.target)) {
+                toggleCmdPalette(false);
+            }
+        };
+
+        handleEnterCmd = (e) => {
+            if (e.key === 'Enter') {
+                if (!input.value.trim()) return;
+                const query = input.value.trim();
+
+                if (query[0] === '!') {
+                    const q = query.slice(1).trim();
+                    if (q) {
+                        router.navigate(`/search?q=${encodeURIComponent(q)}&type=users`);
+                    }
+                } else if (query[0] === '#') {
+                    const q = query.slice(1).trim();
+                    console.log(q);
+                    if (q) {
+                        router.navigate(`/search?q=${encodeURIComponent(q)}&type=posts`);
+                    }
+                } else if (query[0] === '/') {
+                    const q = query.slice(1).trim();
+                    if (q) {
+                        router.navigate(`/${q}`);
+                    }
+                } else if (query[0] === '@') {
+                    const user = query.slice(1);
+                    if (user) {
+                        router.navigate(`/@${user}`);
+                    }
+                } else {
+                    router.navigate(`/search?q=${encodeURIComponent(query)}`);
+                }
+
+                toggleCmdPalette(false);
+            }
+        };
+
+        document.addEventListener('keydown', handleKeydownCmd);
+        setTimeout(() => document.addEventListener('click', handleClickOutsideCmd), 0);
+        input.addEventListener('keydown', handleEnterCmd);
+
+        input.focus();
+        if (input.value !== '') {
+            input.select();
+        }
+    } else {
+        cmd.classList.remove('open');
+
+        document.removeEventListener('keydown', handleKeydownCmd);
+        document.removeEventListener('click', handleClickOutsideCmd);
+        document.querySelector('.command-palette-input')
+            ?.removeEventListener('keydown', handleEnterCmd);
+    }
+}
+
+document.addEventListener('keydown', e => {
+    if (e.key === 'k' && (e.metaKey || e.ctrlKey)) {
+        e.preventDefault();
+        toggleCmdPalette(true);
+    }
+
+    if (e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+        e.preventDefault();
+        const routes = [
+            '/',
+            '/explore',
+            '/notifications',
+            `/@${storage.get('user') || 'guest'}`
+        ];
+
+        const currentPath = window.location.pathname;
+        let currentIndex = routes.findIndex(route => {
+            if (route === '/') return currentPath === '/';
+            return currentPath.startsWith(route);
+        });
+
+        if (currentIndex === -1) {
+            currentIndex = e.key === 'ArrowDown' ? -1 : 0;
+        }
+
+        if (e.key === 'ArrowDown') {
+            currentIndex = (currentIndex + 1) % routes.length;
+        } else {
+            currentIndex = (currentIndex - 1 + routes.length) % routes.length;
+        }
+
+        router.navigate(routes[currentIndex]);
+    }
+
+    if (e.key === ',' && (e.ctrlKey || e.metaKey)) {
+        e.preventDefault();
+        router.navigate('/settings');
+    }
+});
+
+init();

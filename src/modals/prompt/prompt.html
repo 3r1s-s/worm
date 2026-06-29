@@ -1,0 +1,35 @@
+<style>
+    #prompt-input {
+        width: 100%;
+        margin-top: 8px;
+        padding: 12px 12px;
+        box-sizing: border-box;
+        border: none;
+        border-bottom: 1px solid var(--md-sys-color-outline);
+        background: var(--md-sys-color-surface-container-high);
+        border-radius: 6px 6px 0 0;
+        color: var(--md-sys-color-on-surface);
+        font-family: inherit;
+        font-size: 0.9rem;
+        outline: none;
+    }
+
+    #prompt-input:focus {
+        border-bottom-color: var(--md-sys-color-primary);
+    }
+
+    #prompt-input::placeholder {
+        color: var(--md-sys-color-on-surface-variant);
+    }
+</style>
+
+<div class="modal" style="max-width: 340px; min-width: 300px;">
+    <div class="modal-content">
+        <span class="modal-title" id="prompt-title">Title</span>
+        <input type="text" id="prompt-input" autocomplete="off" spellcheck="false" />
+    </div>
+    <div class="modal-options">
+        <md-button id="prompt-cancel" variant="text">Cancel</md-button>
+        <md-button id="prompt-confirm" variant="tonal">Confirm</md-button>
+    </div>
+</div>

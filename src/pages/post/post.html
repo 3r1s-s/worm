@@ -1,0 +1,438 @@
+<script>
+    import { storage } from "/src/scripts/storage.js";
+    import { api, apiSWR, loveCache, checkLoveState } from "/src/scripts/api.js";
+    import { modals } from "/src/components/md-modals.js";
+    import { loadPage } from "/src/scripts/router.js";
+    import { timeAgo } from "/src/scripts/utils.js";
+    import { PostCard, formatPost } from "/src/components/w-post.js";
+    import { contextMenu } from "/src/scripts/context.js";
+
+    let _cancelPost = null;
+    let _cancelComments = null;
+
+    export function setup(ctx) {
+        ctx.id = ctx.id || '';
+        ctx.postView = '<div class="post-page-loading"><md-loader></md-loader></div>';
+    }
+
+    export function mounted(container, ctx = {}) {
+        const root = container || document;
+        const postContainer = root.querySelector('#post-view');
+        const commentsContainer = root.querySelector('#post-comments');
+        const username = storage.get('user');
+
+        if (!ctx.id) {
+            loadPage('404');
+            return;
+        }
+
+        async function renderPost(post) {
+            if (!postContainer?.isConnected) return;
+            postContainer.innerHTML = await FocusedPost(post);
+
+            postContainer.querySelector('.post-edited-btn')?.addEventListener('click', () => {
+                modals.open('revisions', { revisions: post.revisions || [] });
+            });
+
+            const commentComposer = root.querySelector('#comment-composer');
+            if (commentComposer) {
+                if (post.locked) {
+                    commentComposer.innerHTML = `
+                <div class="post-page-state">
+                    Comments are locked.
+                </div>
+                `;
+                } else {
+                    commentComposer.innerHTML = `
+                <div class="newpost post unfocused" data-action="comment" data-post="${ctx.id}">
+                    <div class="pfp-container">
+                        <img src="https://api.wasteof.money/users/${username}/picture" class="pfp" alt="">
+                    </div>
+                    <div class="post-container">
+                        <div class="post-header">
+                            <span>@${username}</span>
+                        </div>
+                        <div class="post-content">
+                            <p style="margin-top:0;">Write a comment...</p>
+                        </div>
+                    </div>
+                    <md-ripple></md-ripple>
+                </div>
+                `;
+                }
+            }
+        }
+
+        _cancelPost = apiSWR('/posts/' + encodeURIComponent(ctx.id), {}, post => {
+            renderPost(post);
+        }, () => loadPage('404'));
+
+        loadComments(ctx.id, commentsContainer);
+
+        commentsContainer?.addEventListener('click', event => {
+            const toggle = event.target.closest('.show-replies');
+            if (!toggle || !commentsContainer.contains(toggle)) return;
+
+            const commentId = toggle.dataset.commentId;
+            const repliesContainer = getRepliesContainer(commentsContainer, commentId);
+            if (!repliesContainer) return;
+
+            if (repliesContainer.dataset.loaded === 'true') {
+                setRepliesOpen(toggle, repliesContainer, !repliesContainer.classList.contains('open'));
+                return;
+            }
+
+            loadReplies(commentId, toggle, repliesContainer);
+        });
+    }
+
+    export function unmount() {
+        if (_cancelPost) { _cancelPost(); _cancelPost = null; }
+        if (_cancelComments) { _cancelComments(); _cancelComments = null; }
+    }
+
+    function loadComments(postId, commentsContainer) {
+        if (!commentsContainer) return;
+        _cancelComments = apiSWR('/posts/' + encodeURIComponent(postId) + '/comments', {}, data => {
+            if (!commentsContainer.isConnected) return;
+            const comments = data.comments || [];
+            commentsContainer.innerHTML = comments.length
+                ? comments.map(comment => commentCard(comment)).join('')
+                : '<div class="post-page-state">No comments yet.</div>';
+        });
+    }
+
+    async function loadReplies(commentId, toggle, repliesContainer) {
+        setRepliesOpen(toggle, repliesContainer, true);
+        repliesContainer.innerHTML = '<div class="post-page-loading replies-loading"><md-loader></md-loader></div>';
+
+        try {
+            const data = await api('/comments/' + encodeURIComponent(commentId) + '/replies');
+            if (!repliesContainer.isConnected) return;
+
+            const replies = data.comments || [];
+            repliesContainer.dataset.loaded = 'true';
+            repliesContainer.innerHTML = replies.length
+                ? replies.map(reply => commentCard(reply, true)).join('')
+                : '<div class="post-page-state replies-empty">No replies yet.</div>';
+        } catch (err) {
+            console.error("Failed to load replies:", err);
+            if (repliesContainer.isConnected) {
+                repliesContainer.innerHTML = '<div class="post-page-state replies-empty">Could not load replies.</div>';
+            }
+        }
+    }
+
+    async function FocusedPost(post) {
+        if (!post) {
+            return '<div class="post focused"><div class="post-content"><p>this post was deleted :(</p></div></div>';
+        }
+
+        await checkLoveState(post._id);
+
+        let repostHtml = '';
+        if (post.repost) {
+            repostHtml = await PostCard(post.repost, true);
+        } else if (post.repost === null) {
+            repostHtml = `
+                <div class="post repost">
+                    <div class="post-content"><p style="font-style: italic; opacity: 0.7;">this post was deleted :(</p></div>
+                </div>
+            `;
+        }
+
+        return `
+            <div class="post focused" id="${post._id}">
+                <div class="post-container">
+                    <div class="post-header big">
+                        <div class="pfp-container">
+                            <img src="https://api.wasteof.money/users/${post.poster.name}/picture" class="pfp" alt="">
+                        </div>
+                        <div class="post-author">
+                            <a href="/@${post.poster.name}">@${post.poster.name}</a>
+                        </div>
+                        <div class="post-date">${timeAgo(post.time)}</div>
+                        <div class="post-options-menu">
+                            <md-icon-button id="post-context" data-dropdown="post-context" data-id="${post._id}" data-owner="${post.poster.name}" data-pinned="${!!post.pinned}">
+                                <md-icon name="more_vert"></md-icon>
+                            </md-icon-button>
+                        </div>
+                    </div>
+                    <div class="post-content">
+                        ${formatPost(post.content || '')}
+                    </div>
+                    <div class="post-repost">
+                        ${repostHtml}
+                    </div>
+                    ${post.edited ? `
+                        <div><button class="post-edited-btn">edited ${timeAgo(post.edited)}</button></div>
+                    ` : ''}
+                    <div class="post-actions focused-actions">
+                        <div class="post-loves post-action ${loveCache[post._id] ? 'loved' : ''}" data-action="love" data-id="${post._id}">
+                            <span class="action-icon">
+                                <svg width="18" height="19" viewBox="0 0 18 18" class="love">
+                                    <path d="M1.34375 7.53125L1.34375 7.54043C1.34374 8.04211 1.34372 8.76295 1.6611 9.65585C1.9795 10.5516 2.60026 11.5779 3.77681 12.7544C5.59273 14.5704 7.58105 16.0215 8.33387 16.5497C8.73525 16.8313 9.26573 16.8313 9.66705 16.5496C10.4197 16.0213 12.4074 14.5703 14.2232 12.7544C15.3997 11.5779 16.0205 10.5516 16.3389 9.65585C16.6563 8.76296 16.6563 8.04211 16.6562 7.54043V7.53125C16.6562 5.23466 15.0849 3.25 12.6562 3.25C11.5214 3.25 10.6433 3.78244 9.99228 4.45476C9.59009 4.87012 9.26356 5.3491 9 5.81533C8.73645 5.3491 8.40991 4.87012 8.00772 4.45476C7.35672 3.78244 6.47861 3.25 5.34375 3.25C2.9151 3.25 1.34375 5.23466 1.34375 7.53125Z" stroke-width="1.75"></path>
+                                </svg>
+                            </span>
+                            <span class="count">${post.loves || 0}</span>
+                            <md-ripple></md-ripple>
+                        </div>
+                        <div class="post-reposts post-action" data-action="repost" data-id="${post._id}">
+                            <span class="action-icon"><md-icon name="repost"></md-icon></span>
+                            <span class="count">${post.reposts || 0}</span>
+                            <md-ripple></md-ripple>
+                        </div>
+                        <div class="post-comments post-action" data-action="comment" data-id="${post._id}">
+                            <span class="action-icon"><md-icon name="comment"></md-icon></span>
+                            <span class="count">${post.comments || 0}</span>
+                            <md-ripple></md-ripple>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+
+    function commentCard(comment, isReply = false) {
+        return `
+            <div class="post comment ${isReply ? 'comment-reply' : ''}" id="${comment._id}">
+                <div class="pfp-container">
+                    <img src="https://api.wasteof.money/users/${comment.poster.name}/picture" class="pfp" alt="">
+                </div>
+                <div class="post-container">
+                    <div class="post-header">
+                        <div class="post-author">
+                            <a href="/@${comment.poster.name}">@${comment.poster.name}</a>
+                        </div>
+                        <div class="post-date">${timeAgo(comment.time)}</div>
+                        <div class="post-options-menu">
+                            <md-icon-button id="comment-context" data-dropdown="comment-context" data-id="${comment._id}" data-post="${comment.post}" style="--md-icon-button-icon-size: 18px;--md-icon-button-container-height: 24px;--md-icon-button-container-width: 24px;">
+                                <md-icon name="more_vert"></md-icon>
+                            </md-icon-button>
+                        </div>
+                    </div>
+                    <div class="post-content">
+                        ${formatPost(comment.content || '')}
+                    </div>
+                    <div class="comment-actions">
+                        <button class="comment-reply-btn" type="button" data-action="comment" data-post="${comment.post}" data-parent="${comment._id}" data-author="${comment.poster.name}">
+                            Reply
+                        </button>
+                        ${comment.hasReplies ? `
+                            <button class="show-replies" type="button" data-comment-id="${comment._id}">
+                                <span class="show-replies-arrow"><md-icon name="chevron_back" width="16" height="16"></md-icon></span>
+                                <span class="show-replies-label">Show replies</span>
+                                <md-ripple></md-ripple>
+                            </button>
+                        ` : ''}
+                    </div>
+                    <div class="comment-replies" data-comment-id="${comment._id}"></div>
+                </div>
+            </div>
+        `;
+    }
+
+    function getRepliesContainer(commentsContainer, commentId) {
+        return Array.from(commentsContainer.querySelectorAll('.comment-replies'))
+            .find(container => container.dataset.commentId === commentId);
+    }
+
+    function setRepliesOpen(toggle, repliesContainer, open) {
+        toggle.classList.toggle('open', open);
+        repliesContainer.classList.toggle('open', open);
+
+        const label = toggle.querySelector('.show-replies-label');
+        if (label) label.textContent = open ? 'Hide replies' : 'Show replies';
+    }
+</script>
+
+<style>
+    .post-page {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+    }
+
+    .post-page-loading,
+    .post-page-state {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 1.5rem;
+        min-height: 72px;
+        box-sizing: border-box;
+        color: var(--md-sys-color-on-surface-variant);
+        background: var(--md-sys-color-surface-container);
+        border-radius: 4px;
+
+        user-select: none;
+        -webkit-user-select: none;
+    }
+
+    .post.focused .post-content,
+    .post.comment .post-content {
+        user-select: text;
+        -webkit-user-select: text;
+    }
+
+    .post-header.big {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding-bottom: 10px;
+    }
+
+    .focused-actions {
+        padding-top: 10px;
+    }
+
+    .post-edited-btn {
+        display: inline-block;
+        margin-top: 6px;
+        background: none;
+        border: none;
+        padding: 0px;
+        border-radius: 100px;
+        font-size: 0.75rem;
+        color: var(--md-sys-color-on-surface-variant);
+        cursor: pointer;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .post-edited-btn:hover {
+        background: var(--md-sys-color-surface-container-high);
+    }
+
+    .post.comment .pfp-container {
+        width: 30px;
+        height: 30px;
+    }
+
+    .comments-heading {
+        display: flex;
+        align-items: center;
+        padding: 0.85rem 1rem;
+        background: var(--md-sys-color-surface-container);
+        color: var(--md-sys-color-on-surface);
+        border-radius: 4px;
+        font-weight: 500;
+
+        user-select: none;
+        -webkit-user-select: none;
+    }
+
+    .post-comments-list {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+    }
+
+    /* .post.comment:hover {
+        background: var(--md-sys-color-surface-container);
+    } */
+
+    .comment-actions {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        margin-top: 8px;
+    }
+
+    .comment-reply-btn {
+        background: none;
+        border: none;
+        padding: 2px 6px;
+        border-radius: 100px;
+        font-size: 0.8rem;
+        font-weight: 500;
+        color: var(--md-sys-color-on-surface-variant);
+        cursor: pointer;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .comment-reply-btn:hover {
+        background: var(--md-sys-color-surface-container-high);
+    }
+
+    .show-replies {
+        width: max-content;
+        padding: 4px 8px;
+        border-radius: 100px;
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        color: var(--md-sys-color-primary);
+        background: transparent;
+        cursor: pointer;
+        position: relative;
+    }
+
+    .show-replies-arrow {
+        display: flex;
+        transform: rotate(-90deg);
+        transition: transform 0.2s var(--transition-function);
+    }
+
+    .show-replies.open .show-replies-arrow {
+        transform: rotate(90deg);
+    }
+
+    .show-replies-label {
+        font-size: 0.85rem;
+        font-variation-settings: "OPSZ" 16;
+    }
+
+    .comment-replies {
+        display: none;
+        flex-direction: column;
+        gap: 2px;
+        margin-top: 10px;
+        padding-left: 10px;
+        border-left: 2px solid var(--md-sys-color-outline-variant);
+    }
+
+    .comment-replies.open {
+        display: flex;
+    }
+
+    .post.comment-reply {
+        padding: 0.75rem 0 0.75rem 0.75rem;
+        /* background: var(--md-sys-color-surface-container-high); */
+    }
+
+    .replies-loading,
+    .replies-empty {
+        min-height: 48px;
+        padding: 0.75rem;
+        background: transparent;
+    }
+
+    .post-options-menu {
+        margin-left: auto;
+    }
+
+    @media (max-width: 900px) {
+
+        .comments-heading,
+        .post-page-loading,
+        .post-page-state {
+            background-color: transparent;
+        }
+    }
+</style>
+
+<title>Post - Worm</title>
+<w-titlebar w-title="Post" show-back="true"></w-titlebar>
+<div class="content" data-page="post">
+    <div class="post-page">
+        <div id="post-view">{postView}</div>
+        <div class="comments-heading">Comments</div>
+        <div id="comment-composer">
+            <div class="post-page-loading"><md-loader></md-loader></div>
+        </div>
+        <div id="post-comments" class="post-comments-list">
+        </div>
+    </div>
+</div>

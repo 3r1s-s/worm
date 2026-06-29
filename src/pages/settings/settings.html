@@ -1,0 +1,633 @@
+<script>
+    import { storage } from '/src/scripts/storage.js';
+    import { api, apiSWR } from '/src/scripts/api.js';
+    import { toast } from '/src/components/md-toast.js';
+    import { modals } from '/src/components/md-modals.js';
+    import { router } from '/src/scripts/router.js';
+
+    function refreshImages(container, username) {
+        const t = Date.now();
+        const pfp = container.querySelector('.pfp');
+        if (pfp) pfp.style.setProperty('--image', `url('https://api.wasteof.money/users/${username}/picture?t=${t}')`);
+        const banner = container.querySelector('.banner');
+        if (banner) banner.style.setProperty('--image', `url('https://api.wasteof.money/users/${username}/banner?t=${t}')`);
+    }
+
+    let _cancelProfile = null;
+
+    export function setup(ctx) {
+        const tinting = storage.settings.get('appearance-tinting');
+        ctx.tintingSelected = (tinting === true || tinting === 'true') ? 'selected' : '';
+
+        const savedTheme = storage.get('theme') || 'system';
+        ctx.darkSelected = savedTheme === 'dark' ? 'selected' : '';
+        ctx.systemSelected = savedTheme === 'system' ? 'selected' : '';
+        ctx.lightSelected = savedTheme === 'light' ? 'selected' : '';
+
+        ctx.username = storage.get('user') || '';
+
+        ctx.bio = '';
+    }
+
+    export function mounted(container) {
+        const username = storage.get('user');
+        const bioEl = container.querySelector('.bio');
+
+        _cancelProfile = apiSWR(`/users/${username}`, {}, res => {
+            if (bioEl && document.activeElement !== bioEl) {
+                bioEl.value = res.bio || '';
+            }
+        });
+
+        const contentEl = container.querySelector('.content');
+
+        contentEl?.addEventListener('change', (e) => {
+            const switchEl = e.target.closest('md-switch');
+            if (switchEl) {
+                const toggle = switchEl.closest('.settings-item.toggle');
+                const settingKey = toggle?.dataset.setting || toggle?.dataset.settingsPage;
+                if (settingKey) {
+                    storage.settings.set(settingKey, switchEl.hasAttribute('selected'));
+                    const savedTheme = storage.get('theme') || 'system';
+                    const useBoring = storage.settings.get('appearance-tinting');
+                    const baseTheme = savedTheme === 'system' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : savedTheme;
+                    document.documentElement.classList.remove('light', 'dark', 'boring-light', 'boring-dark');
+                    const finalTheme = useBoring ? `boring-${baseTheme}` : baseTheme;
+                    document.documentElement.classList.add(finalTheme);
+                }
+            }
+        });
+
+        contentEl?.addEventListener('click', async (e) => {
+            const segmentItem = e.target.closest('.segment-item');
+            if (segmentItem) {
+                const segmentItems = contentEl.querySelectorAll('.segment-item');
+                segmentItems.forEach(i => i.classList.remove('selected'));
+                segmentItem.classList.add('selected');
+                let theme = segmentItem.dataset.theme;
+                if (theme === 'system') {
+                    theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+                }
+                document.documentElement.classList.remove('light', 'dark', 'boring-light', 'boring-dark');
+                const useBoring = storage.settings.get('appearance-tinting');
+                const finalTheme = useBoring ? `boring-${theme}` : theme;
+                document.documentElement.classList.add(finalTheme);
+
+                storage.set('theme', segmentItem.dataset.theme);
+                return;
+            }
+
+            const toggle = e.target.closest('.settings-item.toggle');
+            if (toggle) {
+                if (e.target.closest('md-switch')) return;
+                const switchEl = toggle.querySelector('md-switch');
+                switchEl?.toggle();
+                return;
+            }
+
+            const saveBioBtn = e.target.closest('#save-bio');
+            if (saveBioBtn) {
+                const newBio = bioEl?.value ?? '';
+                saveBioBtn.disabled = true;
+                try {
+                    await api(`/users/${username}/bio`, {
+                        method: 'PUT',
+                        body: JSON.stringify({ bio: newBio }),
+                    });
+                    toast.show({ text: 'Bio saved!' });
+                } catch {
+                    modals.open('alert', { title: 'Failed to save bio.', message: 'Please try again.' });
+                } finally {
+                    saveBioBtn.disabled = false;
+                }
+                return;
+            }
+
+            const actionEl = e.target.closest('[data-settings-action]');
+            if (actionEl) {
+                const action = actionEl.dataset.settingsAction;
+
+                if (action === 'change-pfp' || action === 'change-banner') {
+                    modals.open('crop', {
+                        type: action === 'change-pfp' ? 'pfp' : 'banner',
+                        onSaved: () => refreshImages(container, username),
+                        dismissible: false
+                    });
+                    return;
+                }
+
+                if (action === 'clear-local-storage') {
+                    modals.open('alert', {
+                        title: 'Clear Local Storage',
+                        message: 'Are you sure you want to clear all local storage? This will log you out and reset your settings.',
+                        cancel: 'Cancel',
+                        okLabel: 'Clear',
+                        onConfirm: () => {
+                            storage.clear();
+                            window.location.reload();
+                        }
+                    });
+                }
+
+                if (action === 'logout') {
+                    modals.open('alert', {
+                        title: 'Log out',
+                        message: 'Are you sure you want to log out?',
+                        cancel: 'Cancel',
+                        okLabel: 'Log Out',
+                        onConfirm: () => {
+                            storage.clear();
+                            router.navigate('/login');
+                            window.location.reload();
+                        }
+                    });
+                }
+            }
+        });
+    }
+
+    export function unmount() {
+        if (_cancelProfile) { _cancelProfile(); _cancelProfile = null; }
+    }
+
+</script>
+
+<style>
+    .setting-name {
+        margin: 2rem 0 1.5rem 0;
+        font-size: 2rem;
+        font-weight: 500;
+        font-variation-settings: "ROND" 100;
+        font-feature-settings: "ss02" on, "liga" off, "clig" off;
+
+        user-select: none;
+        -webkit-user-select: none;
+    }
+
+    h3 {
+        margin: 0 0 0.5rem 0;
+        font-weight: 500;
+
+        user-select: none;
+        -webkit-user-select: none;
+    }
+
+    .settings-group {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        margin-bottom: 16px;
+
+        border-radius: 20px;
+        overflow: hidden;
+    }
+
+    .settings-section {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        margin-bottom: 16px;
+    }
+
+    .settings-section.row {
+        flex-direction: row;
+        flex-wrap: wrap;
+        gap: 1.5rem;
+    }
+
+    .settings-item {
+        --border-radius-top: 6px;
+        --border-radius-bottom: 6px;
+
+        background-color: var(--md-sys-color-surface-container);
+        color: var(--md-sys-color-on-surface);
+        text-decoration: none !important;
+
+        padding: 1rem;
+        user-select: none;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+
+        position: relative;
+        overflow: hidden;
+        flex-shrink: 0;
+    }
+
+    .settings-item:hover {
+        cursor: pointer;
+    }
+
+    .settings-item.toggle {
+        cursor: pointer;
+    }
+
+    .settings-item {
+        border-radius: var(--border-radius-top) var(--border-radius-top) var(--border-radius-bottom) var(--border-radius-bottom);
+    }
+
+    .settings-info {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+    }
+
+    .settings-item-title {
+        font-size: 1rem;
+        font-weight: 500;
+    }
+
+    .settings-item-sub {
+        font-size: 0.875rem;
+        font-weight: 400;
+        opacity: 0.9;
+    }
+
+    .settings-item-icon {
+        width: 40px;
+        height: 40px;
+        background: var(--md-sys-color-secondary-container);
+        border-radius: 100px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+
+    .settings-item-leading {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+    }
+
+    .accordion {
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .accordion>.settings-item {
+        margin-bottom: 0px;
+        transition: margin-bottom 0.3s ease;
+    }
+
+    .accordion-content {
+        gap: 0;
+        display: flex;
+        flex-direction: column;
+        max-height: 0px;
+
+        transition: gap 0.3s ease, max-height 0.3s ease;
+    }
+
+    .open .accordion-content {
+        gap: 2px;
+    }
+
+    .open>.settings-item {
+        margin-bottom: 2px;
+    }
+
+    .accordion .settings-action {
+        transition: transform 0.3s ease;
+        transform: rotate(-90deg);
+    }
+
+    .accordion.open .settings-action {
+        transform: rotate(90deg);
+    }
+
+    /* Appearance */
+
+    .segment-group {
+        display: flex;
+        justify-content: center;
+        gap: 2px;
+
+        max-width: 600px;
+        width: 100%;
+        margin: 0.5rem auto 1rem auto;
+    }
+
+    .segment-item {
+        background-color: var(--md-sys-color-surface-container);
+
+        flex: 1;
+
+        display: flex;
+        align-items: center;
+        justify-content: center;
+
+        border-radius: 0.25rem;
+        height: 100%;
+        height: 40px;
+    }
+
+    .segment-item:first-child {
+        border-top-left-radius: 100px;
+        border-bottom-left-radius: 100px;
+
+        border-top-right-radius: 24px;
+        border-bottom-right-radius: 24px;
+    }
+
+    .segment-item:last-child {
+        border-top-right-radius: 100px;
+        border-bottom-right-radius: 100px;
+
+        border-top-left-radius: 24px;
+        border-bottom-left-radius: 24px;
+    }
+
+    .segment-item.selected {
+        background-color: var(--md-sys-color-secondary-container);
+        color: var(--md-sys-color-on-secondary-container);
+    }
+
+    .segment-item .icon-group {
+        display: flex;
+        align-items: center;
+    }
+
+    .segment-item .icon-check {
+        width: 0;
+        height: 18px;
+        fill: var(--md-sys-color-on-surface);
+        transition: width 150ms cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .segment-item.selected .icon-check {
+        width: 18px;
+    }
+
+    .settings-item-icon {
+        width: 40px;
+        height: 40px;
+        background: var(--md-sys-color-secondary-container);
+        border-radius: 100px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .footer {
+        font-size: 0.75rem;
+
+        display: flex;
+        gap: 1rem;
+
+        padding: 1rem;
+    }
+
+    .footer a {
+        color: var(--md-sys-color-on-surface-variant);
+    }
+
+    .pfp-section {
+        width: 100px;
+        height: 100px;
+        background: var(--md-sys-color-surface-container-high);
+        border-radius: 100px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        position: relative;
+        cursor: pointer;
+    }
+
+    .pfp {
+        width: 100%;
+        height: 100%;
+        border-radius: 100px;
+        background: var(--image);
+        background-size: cover;
+        background-position: center;
+    }
+
+    .pfp-section .edit,
+    .banner-section .edit {
+        position: absolute;
+        bottom: 0;
+        right: 0;
+
+        padding: 6px;
+        background: var(--md-sys-color-surface-variant);
+        color: var(--md-sys-color-on-surface-variant);
+        border-radius: 100px;
+    }
+
+    .banner {
+        width: 100%;
+        height: 100%;
+        background: var(--image);
+        background-size: cover;
+        background-position: center;
+    }
+
+    .banner-section {
+        height: 150px;
+        width: 300px;
+        border-radius: 16px;
+        overflow: hidden;
+
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        position: relative;
+        cursor: pointer;
+    }
+
+    .profile-column {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+        margin-top: 10px;
+    }
+
+    textarea {
+        background-color: var(--md-sys-color-surface-container);
+        color: var(--md-sys-color-on-surface);
+        border-radius: 8px;
+        border: none;
+        padding: 0.5rem;
+        box-sizing: border-box;
+        font-size: 1rem;
+        font-family: inherit;
+        height: 160px;
+        width: 300px;
+
+        resize: none;
+        outline: none;
+    }
+
+    textarea:focus {
+        background-color: var(--md-sys-color-surface-container-high);
+    }
+
+    span {
+        user-select: none;
+        -webkit-user-select: none;
+    }
+
+    @media screen and (max-width: 900px) {
+        .content {
+            padding-left: 1rem;
+            padding-right: 1rem;
+        }
+    }
+</style>
+<title>Settings - Worm</title>
+<div class="content" data-page="settings">
+    <h1 class="setting-name">Settings</h1>
+
+    <h3>Appearance</h3>
+    <div class="segment-group">
+        <div class="segment-item {darkSelected}" id="segment-item" data-theme="dark">
+            <span class="icon-group">
+                <svg class="icon-check" viewBox="0 0 18 18" aria-hidden="true">
+                    <rect class="mark short"></rect>
+                    <rect class="mark long"></rect>
+                </svg>
+                <md-icon name="dark_theme"></md-icon>
+            </span>
+            <md-ripple></md-ripple>
+        </div>
+        <div class="segment-item {systemSelected}" id="segment-item" data-theme="system">
+            <span class="icon-group">
+                <svg class="icon-check" viewBox="0 0 18 18" aria-hidden="true">
+                    <rect class="mark short"></rect>
+                    <rect class="mark long"></rect>
+                </svg>
+                <md-icon name="system_theme"></md-icon>
+            </span>
+            <md-ripple></md-ripple>
+        </div>
+        <div class="segment-item {lightSelected}" id="segment-item" data-theme="light">
+            <span class="icon-group">
+                <svg class="icon-check" viewBox="0 0 18 18" aria-hidden="true">
+                    <rect class="mark short"></rect>
+                    <rect class="mark long"></rect>
+                </svg>
+                <md-icon name="light_theme"></md-icon>
+            </span>
+            <md-ripple></md-ripple>
+        </div>
+
+    </div>
+
+    <div class="settings-group">
+        <div class="settings-item toggle" data-settings-page="appearance-tinting">
+            <div class="settings-item-leading">
+                <div class="settings-item-icon">
+                    <md-icon name="gradient"></md-icon>
+                </div>
+                <div class="settings-info">
+                    <span class="settings-item-title">Boring Mode</span>
+                    <span class="settings-item-sub">Disables the vibrant interface tint.</span>
+                </div>
+            </div>
+            <div class="settings-action">
+                <md-switch id="setting-tinting" class="setting-toggle" {tintingSelected}></md-switch>
+            </div>
+            <md-ripple></md-ripple>
+        </div>
+    </div>
+
+    <h3>Profile</h3>
+    <div class="settings-section row">
+        <div class="profile-column">
+            <span>Picture</span>
+            <div class="pfp-section button" data-settings-action="change-pfp">
+                <div class="pfp" style="--image: url('https://api.wasteof.money/users/{username}/picture');"></div>
+                <md-ripple></md-ripple>
+                <span class="edit"><span class="edit-icon"><md-icon name="edit" width="20px"></md-icon></span></span>
+            </div>
+        </div>
+        <div class="profile-column">
+            <span>Banner</span>
+            <div class="banner-section button" data-settings-action="change-banner">
+                <div class="banner" style="--image: url('https://api.wasteof.money/users/{username}/banner');"></div>
+                <md-ripple></md-ripple>
+                <span class="edit"><span class="edit-icon"><md-icon name="edit" width="20px"></md-icon></span></span>
+            </div>
+        </div>
+    </div>
+
+    <div class="settings-section">
+        <span>Bio</span>
+        <textarea class="bio">{bio}</textarea>
+        <div style="margin-top:5px;">
+            <md-button variant="tonal" id="save-bio">Save</md-button>
+        </div>
+    </div>
+
+    <h3>Notifications</h3>
+    <div class="settings-group">
+        <div class="settings-item toggle" data-settings-page="autoread">
+            <div class="settings-item-leading">
+                <div class="settings-item-icon">
+                    <md-icon name="notifications" width="20px"></md-icon>
+                </div>
+                <div class="settings-info">
+                    <span class="settings-item-title">Auto-read notifications</span>
+                    <span class="settings-item-sub">Automatically mark notifications as read when viewed.</span>
+                </div>
+            </div>
+            <div class="settings-action">
+                <md-switch id="setting-auto-read" class="setting-toggle" {autoReadSelected}></md-switch>
+            </div>
+            <md-ripple></md-ripple>
+        </div>
+    </div>
+
+    <h3>Account</h3>
+    <div class="settings-group">
+        <div class="settings-item" data-settings-action="logout">
+            <div class="settings-item-leading">
+                <div class="settings-item-icon">
+                    <md-icon name="logout"></md-icon>
+                </div>
+                <div class="settings-info">
+                    <span class="settings-item-title">Log out</span>
+                </div>
+            </div>
+            <div class="settings-action">
+                <md-icon name="chevron"></md-icon>
+            </div>
+            <md-ripple></md-ripple>
+        </div>
+        <a class="settings-item" href="https://wasteof.money/settings" target="_blank">
+            <div class="settings-item-leading">
+                <div class="settings-item-icon">
+                    <md-icon name="user" width="20px"></md-icon>
+                </div>
+                <div class="settings-info">
+                    <span class="settings-item-title">Looking for other settings?</span>
+                    <span class="settings-item-sub">Change other account settings at wasteof.money</span>
+                </div>
+            </div>
+            <div class="settings-action">
+                <md-icon name="chevron"></md-icon>
+            </div>
+            <md-ripple></md-ripple>
+        </a>
+        <!-- <div class="settings-item" data-settings-action="clear-local-storage">
+            <div class="settings-item-leading">
+                <div class="settings-item-icon">
+                    <md-icon name="clear"></md-icon>
+                </div>
+                <div class="settings-info">
+                    <span class="settings-item-title">Clear Local Storage</span>
+                </div>
+            </div>
+            <div class="settings-action">
+                <md-icon name="chevron"></md-icon>
+            </div>
+            <md-ripple></md-ripple>
+        </div> -->
+    </div>
+    <div class="footer">
+        <a href="https://wasteof.money/privacy" target="_blank">Privacy</a>
+        <a href="https://wasteof.money/rules" target="_blank">Terms</a>
+    </div>
+</div>

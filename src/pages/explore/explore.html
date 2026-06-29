@@ -1,0 +1,205 @@
+<script>
+    import { storage } from "/src/scripts/storage.js";
+    import { apiSWR } from "/src/scripts/api.js";
+    import { PostCard } from "/src/components/w-post.js";
+    import { router } from "/src/scripts/router.js";
+
+    let _cancelPosts = null;
+    let _cancelUsers = null;
+
+    async function renderPosts(data) {
+        const loader = document.getElementById('loader');
+        if (!loader) return;
+
+        const postsHTML = (await Promise.all((data.posts || []).map(post => PostCard(post)))).join('');
+        const existing = document.querySelectorAll('.content[data-page="explore"] > .post');
+        existing.forEach(el => el.remove());
+
+        loader.insertAdjacentHTML('beforebegin', postsHTML);
+        loader.style.display = 'none';
+    }
+
+    function renderUsers(users) {
+        const widget = document.querySelector('.widget.top-users');
+        if (!widget) return;
+
+        let content = widget.querySelector('.widget-content');
+        if (!content) {
+            content = document.createElement('div');
+            content.className = 'widget-content';
+            widget.appendChild(content);
+        }
+        content.innerHTML = (users || []).slice(0, 5).map(user => createNameplate(user)).join('');
+        widget.style.display = 'block';
+    }
+
+    export function setup(ctx) {
+        ctx.username = storage.get('user');
+    }
+
+    export function mounted(container, ctx = {}) {
+        _cancelPosts = apiSWR('/explore/posts/trending?timeframe=day', {}, renderPosts);
+        _cancelUsers = apiSWR('/explore/users/top', {}, renderUsers);
+
+        document.querySelector('.search input').addEventListener('keydown', event => {
+            if (event.key === 'Enter') {
+                router.navigate(`/search?q=${encodeURIComponent(event.target.value.trim())}`);
+            }
+        });
+    }
+
+    export function unmount() {
+        if (_cancelPosts) { _cancelPosts(); _cancelPosts = null; }
+        if (_cancelUsers) { _cancelUsers(); _cancelUsers = null; }
+
+        const widget = document.querySelector('.widget.top-users');
+        if (widget) {
+            widget.style.display = 'none';
+            const content = widget.querySelector('.widget-content');
+            if (content) content.innerHTML = '';
+        }
+    }
+
+    function createNameplate(user) {
+        return `
+            <a class="nameplate" id="${user.name}" href="/@${user.name}" style="--banner:url(https://api.wasteof.money/users/${user.name}/banner);">
+                <div class="nameplate-pfp">
+                    <img src="https://api.wasteof.money/users/${user.name}/picture" class="pfp" alt="">
+                </div>
+                <div class="nameplate-info">
+                    <div class="nameplate-header">
+                        <div class="nameplate-author">
+                            <span>@${user.name}</span>
+                        </div>
+                    </div>
+                </div>
+                <md-ripple></md-ripple>
+            </a>
+        `;
+    }
+</script>
+
+<style>
+    .explore {
+        background-color: var(--md-sys-color-surface-container);
+        color: var(--md-sys-color-on-surface);
+        box-sizing: border-box;
+        border-radius: 4px;
+
+        display: flex;
+        flex-direction: column;
+    }
+
+    .search {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        padding: 1.5rem;
+        /* padding-bottom: 1rem; */
+        box-sizing: border-box;
+    }
+
+    .text-input {
+        border-radius: 100px;
+        width: 100%;
+        box-sizing: border-box;
+        height: 32px;
+        background: var(--md-sys-color-surface-container-highest);
+        /* border: 1px solid var(--md-sys-color-outline-variant); */
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        position: relative;
+    }
+
+    .text-input input {
+        margin: 0;
+        padding: 5px 24px;
+        box-sizing: border-box;
+        font-size: 1em;
+        outline: none;
+        border: none;
+        background: transparent;
+        caret-color: var(--md-sys-color-on-surface-container);
+        color: var(--md-sys-color-on-surface-container);
+        height: 100%;
+        flex-grow: 1;
+    }
+
+    .widget-content {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        margin-top: 0.5rem;
+    }
+
+    .nameplate {
+        display: flex;
+        padding: 5px 0.5rem;
+        border-radius: 4px;
+        align-items: center;
+        box-sizing: border-box;
+        position: relative;
+        overflow: hidden;
+        z-index: 1;
+        width: 100%;
+
+        text-decoration: none !important;
+        background: transparent;
+        color: var(--md-sys-color-on-surface);
+    }
+
+    .nameplate:first-child {
+        border-top-left-radius: 12px;
+        border-top-right-radius: 12px;
+    }
+
+    .nameplate:last-child {
+        border-bottom-left-radius: 12px;
+        border-bottom-right-radius: 12px;
+    }
+
+    /* .nameplate::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: var(--banner);
+        background-size: cover;
+        background-position: center;
+        z-index: -1;
+        opacity: 0.1;
+    } */
+
+    .nameplate-pfp {
+        border-radius: 50%;
+        width: 30px;
+        height: 30px;
+        overflow: hidden;
+        flex-shrink: 0;
+        margin-right: 8px;
+    }
+
+    @media (max-width: 900px) {
+        .search {
+            background-color: var(--md-sys-color-surface);
+        }
+    }
+</style>
+
+<title>Explore - Worm</title>
+<w-titlebar w-title="Explore"></w-titlebar>
+<div class="content" data-page="explore">
+    <div class="explore">
+        <div class="search">
+            <div class="text-input" style="height: 44px;">
+                <input type="text" placeholder="Search" autocomplete="off">
+                <md-icon name="search" width="24" height="24" style="margin: 0 15px;"></md-icon>
+            </div>
+        </div>
+    </div>
+    <div class="loader" id="loader">
+        <md-loader></md-loader>
+    </div>
+</div>
+</div>

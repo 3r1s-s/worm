@@ -1,0 +1,117 @@
+<style>
+    .shortcuts-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 20px 20px 8px;
+    }
+
+    .shortcuts-title {
+        font-size: 1.1rem;
+        font-weight: 500;
+    }
+
+    .shortcuts-list {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        padding: 8px 16px 16px;
+    }
+
+    .shortcut-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 8px 4px;
+        gap: 16px;
+    }
+
+    .shortcut-row+.shortcut-row {
+        border-top: 1px solid var(--md-sys-color-outline-variant);
+    }
+
+    .shortcut-keys {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        flex-shrink: 0;
+    }
+
+    .shortcut-sep {
+        font-size: 11px;
+        color: var(--md-sys-color-on-surface-variant);
+        user-select: none;
+    }
+
+    .shortcut-desc {
+        font-size: 0.875rem;
+        color: var(--md-sys-color-on-surface-variant);
+        text-align: right;
+    }
+
+    .shortcut-group {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+    }
+</style>
+
+<div class="modal" style="width: 100%; max-width: 400px; height: auto;">
+    <div class="shortcuts-header">
+        <span class="shortcuts-title">Keyboard shortcuts</span>
+        <md-icon-button id="close-modal">
+            <md-icon name="close"></md-icon>
+        </md-icon-button>
+    </div>
+    <div class="shortcuts-list">
+        <div class="shortcut-row">
+            <div class="shortcut-keys">
+                <span class="key" id="mod"></span>
+                <span class="key">/</span>
+            </div>
+            <span class="shortcut-desc">Show keyboard shortcuts</span>
+        </div>
+        <div class="shortcut-row">
+            <div class="shortcut-keys">
+                <span class="key" id="mod"></span>
+                <span class="key">esc</span>
+            </div>
+            <span class="shortcut-desc">Mark all notifications as read</span>
+        </div>
+        <div class="shortcut-row">
+            <div class="shortcut-keys">
+                <span class="key" id="mod"></span>
+                <span class="key">k</span>
+            </div>
+            <span class="shortcut-desc">Open Command Palette</span>
+        </div>
+        <div class="shortcut-row">
+            <div class="shortcut-keys">
+                <span class="key" id="mod"></span>
+                <span class="key">enter</span>
+            </div>
+            <span class="shortcut-desc">Send post / reply</span>
+        </div>
+        <div class="shortcut-row">
+            <div class="shortcut-group">
+                <div class="shortcut-keys">
+                    <span class="key">⌥</span>
+                    <span class="key">▲</span>
+                </div>
+                <div class="shortcut-keys">
+                    <span class="key">⌥</span>
+                    <span class="key">▼</span>
+                </div>
+            </div>
+            <span class="shortcut-desc">
+                Navigate between tabs
+            </span>
+        </div>
+        <div class="shortcut-row">
+            <div class="shortcut-keys">
+                <span class="key">esc</span>
+            </div>
+            <span class="shortcut-desc">Close modal</span>
+        </div>
+    </div>
+</div>

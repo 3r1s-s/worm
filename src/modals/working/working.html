@@ -1,0 +1,24 @@
+<style>
+    .working-body {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 16px;
+        padding: 32px 24px;
+    }
+
+    .working-label {
+        font-size: 1rem;
+        color: var(--md-sys-color-on-surface);
+
+        user-select: none;
+        -webkit-user-select: none;
+    }
+</style>
+
+<div class="modal" style="width: 100%; max-width: 280px; height: auto;">
+    <div class="working-body">
+        <md-loader></md-loader>
+        <span class="working-label" id="working-label">Working...</span>
+    </div>
+</div>

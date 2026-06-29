@@ -1,0 +1,61 @@
+<script>
+    import { storage } from "/src/scripts/storage.js";
+    import { apiSWR } from "/src/scripts/api.js";
+    import { PostCard } from "/src/components/w-post.js";
+
+    let _cancel = null;
+
+    async function renderFeed(data) {
+        const loader = document.getElementById('loader');
+        if (!loader) return;
+
+        if (!storage.get('session')) {
+            loader.insertAdjacentHTML('beforebegin', '<div style="padding: 1rem;text-align: center;"><i>Sign in to see your feed.</i></div>');
+            loader.style.display = 'none';
+            return;
+        }
+
+        const postsHTML = (await Promise.all((data.posts || []).map(post => PostCard(post)))).join('');
+        const existing = document.querySelectorAll('.content[data-page="feed"] > .post:not(.newpost)');
+        existing.forEach(el => el.remove());
+
+        loader.insertAdjacentHTML('beforebegin', postsHTML);
+        loader.style.display = 'none';
+    }
+
+    export function setup(ctx) {
+        ctx.username = storage.get('user');
+    }
+
+    export function mounted(container, ctx) {
+        const endpoint = `/users/${storage.get('user')}/following/posts`;
+        _cancel = apiSWR(endpoint, {}, renderFeed);
+    }
+
+    export function unmount() {
+        if (_cancel) { _cancel(); _cancel = null; }
+    }
+</script>
+
+<style>
+
+</style>
+
+<title>Home - Worm</title>
+<w-titlebar w-title="Home"></w-titlebar>
+<div class="content" data-page="feed">
+    <div class="newpost post unfocused" data-action="newpost">
+        <div class="pfp-container">
+            <img src="https://api.wasteof.money/users/{username}/picture" class="pfp" alt="">
+        </div>
+        <div class="post-container">
+            <div class="post-content" style="margin: auto 0;">
+                <p style="margin-top:0;">What's happening?</p>
+            </div>
+        </div>
+        <md-ripple></md-ripple>
+    </div>
+    <div class="loader" id="loader">
+        <md-loader></md-loader>
+    </div>
+</div>

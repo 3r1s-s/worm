@@ -1,0 +1,324 @@
+<script>
+    import { api, apiSWR } from "/src/scripts/api.js";
+    import { PostCard } from "/src/components/w-post.js";
+    import { router } from "/src/scripts/router.js";
+    import { updateBadge, markAllRead } from "/src/scripts/notifications.js";
+    import { storage } from "/src/scripts/storage.js";
+    import { toast } from "/src/components/md-toast.js";
+
+    const notificationTypes = {
+        'follow': 'followed you',
+        'repost': 'reposted your post',
+        'comment': 'commented on your post',
+        'comment_reply': 'replied to your comment',
+        'post_mention': 'mentioned you in a post',
+        'comment_mention': 'mentioned you in a comment',
+        'admin_notification': 'Admin notification',
+        'wall_comment': 'commented on your wall post',
+        'wall_comment_reply': 'replied to your wall comment',
+        'wall_comment_mention': 'mentioned you in a wall comment'
+    };
+
+    let _cancelUnread = null;
+    let _cancelRead = null;
+    let _autoMarkTimer = null;
+
+    const loader = '<div style="display:flex;justify-content:center;padding:1.5rem;"><md-loader></md-loader></div>';
+
+    export function setup(ctx) { }
+
+    export function mounted(container, ctx = {}) {
+        const unreadContainer = container.querySelector('#unread');
+        const readContainer = container.querySelector('#read');
+        const segmentItems = container.querySelectorAll('.segment-item');
+
+        unreadContainer.innerHTML = loader;
+        readContainer.innerHTML = loader;
+        unreadContainer.style.display = 'flex';
+        readContainer.style.display = 'none';
+
+        _cancelUnread = apiSWR('/messages/unread', {}, res => {
+            const items = res.unread || [];
+            unreadContainer.innerHTML = items.length
+                ? items.map(msg => createNotification(msg)).join('')
+                : `<span class="empty">All caught up!</span>`;
+        });
+
+        _cancelRead = apiSWR('/messages/read', {}, res => {
+            const items = res.read || [];
+            readContainer.innerHTML = items.length
+                ? items.map(msg => createNotification(msg)).join('')
+                : `<span class="empty">No read notifications.</span>`;
+        });
+
+        if (storage.settings.get('autoread')) {
+            updateBadge(0);
+            _autoMarkTimer = setTimeout(async () => {
+                await markAllRead();
+            }, 2000);
+        }
+
+        const markAllBtn = document.getElementById('mark-all-read');
+        markAllBtn?.addEventListener('click', async () => {
+            markAllBtn.disabled = true;
+            await markAllRead();
+            toast.show({ text: 'Notifications marked as read.' });
+            markAllBtn.disabled = false;
+        });
+
+        segmentItems.forEach((item, index) => {
+            item.addEventListener('click', () => {
+                segmentItems.forEach(i => i.classList.remove('selected'));
+                item.classList.add('selected');
+
+                if (index === 0) {
+                    unreadContainer.style.display = 'flex';
+                    readContainer.style.display = 'none';
+                } else {
+                    unreadContainer.style.display = 'none';
+                    readContainer.style.display = 'flex';
+                }
+            });
+        });
+
+        container.addEventListener('click', e => {
+            const notif = e.target.closest('.notification');
+            if (notif) {
+                const type = notif.dataset.type;
+                const actor = notif.dataset.actor;
+                const postId = notif.dataset.postId;
+                const commentPost = notif.dataset.commentPost;
+
+                if (type === 'follow' && actor) {
+                    router.navigate('/users/' + actor);
+                } else if (['repost', 'post_mention'].includes(type) && postId) {
+                    router.navigate('/posts/' + postId);
+                } else if (['comment', 'comment_reply', 'comment_mention'].includes(type) && commentPost) {
+                    router.navigate('/posts/' + commentPost);
+                }
+            }
+        });
+    }
+
+    export function unmount() {
+        if (_cancelUnread) { _cancelUnread(); _cancelUnread = null; }
+        if (_cancelRead) { _cancelRead(); _cancelRead = null; }
+        clearTimeout(_autoMarkTimer);
+        _autoMarkTimer = null;
+    }
+
+    function createNotification(data) {
+        const actorName = data.data?.actor?.name || '';
+        const postId = data.data?.post?._id || '';
+        const commentPost = data.data?.comment?.post || '';
+
+        const baseAttributes = `data-type="${data.type}" data-actor="${actorName}" data-post-id="${postId}" data-comment-post="${commentPost}"`;
+
+        if (['comment', 'comment_reply', 'comment_mention', 'wall_comment', 'wall_comment_reply', 'wall_comment_mention'].includes(data.type)) {
+            return `
+                <div class="notification" ${baseAttributes}>
+                    <div class="notification-icon">
+                        <img class="pfp" src="https://api.wasteof.money/users/${actorName}/picture" data-action="profile" data-id="${actorName}"/>
+                    </div>
+                    <div class="notification-content">
+                        <span class="notification-title">${actorName} ${notificationTypes[data.type]}</span>
+                        <div class="notification-post post-content">
+                            ${data?.data?.comment?.content || '<p style="font-style: italic">but the comment was deleted :(</p>'}
+                        </div>
+                    </div>
+                    <md-ripple></md-ripple>
+                </div>
+            `;
+        } else {
+            return `
+                <div class="notification" ${baseAttributes}>
+                    <div class="notification-icon">
+                        <img class="pfp" src="https://api.wasteof.money/users/${actorName}/picture" data-action="profile" data-id="${actorName}"/>
+                    </div>
+                    <div class="notification-content post-content">
+                        <span class="notification-title">${actorName} ${notificationTypes[data.type]}</span>
+                    </div>
+                    <md-ripple></md-ripple>
+                </div>
+            `;
+        }
+    }
+</script>
+
+<style>
+    /* Notifications */
+
+    .notifications-list {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+    }
+
+    .notification {
+        display: flex;
+        padding: 12px;
+        background-color: var(--md-sys-color-surface-container);
+        border-radius: 4px;
+        gap: 10px;
+        transition: background 0.2s var(--transition-function);
+
+        user-select: none;
+        -webkit-user-select: none;
+    }
+
+    .notification-icon {
+        width: 40px;
+        height: 40px;
+        flex-shrink: 0;
+    }
+
+    .pfp {
+        width: 100%;
+        height: 100%;
+        border-radius: 100px;
+        object-fit: cover;
+        box-sizing: border-box;
+        user-select: none;
+        -webkit-user-select: none;
+    }
+
+    .empty {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        padding: 1rem;
+        background: var(--md-sys-color-surface-container);
+        border-radius: 4px;
+
+        user-select: none;
+        -webkit-user-select: none;
+    }
+
+    .empty:first-child,
+    .notification:first-child {
+        border-top-left-radius: 30px;
+        border-top-right-radius: 30px;
+    }
+
+    .empty:last-child,
+    .notification:last-child {
+        border-bottom-left-radius: 30px;
+        border-bottom-right-radius: 30px;
+    }
+
+    .notifications-toolbar {
+        margin: 0.5rem 0 1rem 0;
+    }
+
+    /* Segment Group */
+
+    .segment-group {
+        display: flex;
+        justify-content: center;
+        gap: 2px;
+
+        /* max-width: 600px; */
+        width: 100%;
+    }
+
+    .segment-item {
+        background-color: var(--md-sys-color-surface-container);
+
+        flex: 1;
+
+        display: flex;
+        align-items: center;
+        justify-content: center;
+
+        border-radius: 0.25rem;
+        height: 100%;
+        height: 40px;
+
+        user-select: none;
+        -webkit-user-select: none;
+
+        font-size: 0.875rem;
+    }
+
+    .segment-item:first-child {
+        border-top-left-radius: 100px;
+        border-bottom-left-radius: 100px;
+
+        border-top-right-radius: 24px;
+        border-bottom-right-radius: 24px;
+    }
+
+    .segment-item:last-child {
+        border-top-right-radius: 100px;
+        border-bottom-right-radius: 100px;
+
+        border-top-left-radius: 24px;
+        border-bottom-left-radius: 24px;
+    }
+
+    .segment-item.selected {
+        background-color: var(--md-sys-color-secondary-container);
+        color: var(--md-sys-color-on-secondary-container);
+
+        font-variation-settings: "GRAD" 100;
+    }
+
+    .segment-item .icon-group {
+        display: flex;
+        align-items: center;
+    }
+
+    .segment-item .icon-check {
+        width: 0;
+        height: 18px;
+        fill: var(--md-sys-color-on-surface);
+        transition: width 150ms cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .segment-item.selected .icon-check {
+        width: 18px;
+    }
+
+    @media screen and (max-width: 800px) {
+        .content {
+            padding-left: 0.5rem;
+            padding-right: 0.5rem;
+        }
+    }
+</style>
+
+<title>Notifications - Worm</title>
+<w-titlebar w-title="Notifications" show-back="true"><md-button id="mark-all-read" variant="text">Mark all as
+        read</md-button></w-titlebar>
+<div class="content" data-page="notifications">
+    <div class="notifications-toolbar">
+        <div class="segment-group">
+            <div class="segment-item selected" id="segment-item" data-theme="read">
+                <span class="icon-group">
+                    <svg class="icon-check" viewBox="0 0 18 18" aria-hidden="true">
+                        <rect class="mark short"></rect>
+                        <rect class="mark long"></rect>
+                    </svg>
+                    <span>Unread</span>
+                </span>
+                <md-ripple></md-ripple>
+            </div>
+            <div class="segment-item" id="segment-item" data-theme="unread">
+                <span class="icon-group">
+                    <svg class="icon-check" viewBox="0 0 18 18" aria-hidden="true">
+                        <rect class="mark short"></rect>
+                        <rect class="mark long"></rect>
+                    </svg>
+                    <span>Read</span>
+                </span>
+                <md-ripple></md-ripple>
+            </div>
+        </div>
+    </div>
+    <div id="unread" class="notifications-list">
+
+    </div>
+    <div id="read" class="notifications-list">
+
+    </div>
+</div>

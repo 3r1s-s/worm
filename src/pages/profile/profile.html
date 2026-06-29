@@ -1,0 +1,291 @@
+<script>
+    import { storage } from "/src/scripts/storage.js";
+    import { apiSWR } from "/src/scripts/api.js";
+    import { PostCard } from "/src/components/w-post.js";
+    import { loadPage } from "/src/scripts/router.js";
+
+    let _cancelProfile = null;
+    let _cancelPosts = null;
+
+    function renderProfile(user) {
+        if (user.name) {
+            const titlebar = document.querySelector('w-titlebar');
+            if (titlebar) titlebar.setAttribute('w-title', `@${user.name}`);
+
+            const usernameSpan = document.querySelector('.profile-name .username');
+            if (usernameSpan) usernameSpan.innerText = `@${user.name}`;
+        }
+
+        const bioEl = document.getElementById('bio');
+        if (bioEl) bioEl.innerHTML = user.bio || '';
+
+        const followersEl = document.getElementById('followers');
+        if (followersEl) followersEl.innerText = user.stats?.followers || 0;
+
+        const followingEl = document.getElementById('following');
+        if (followingEl) followingEl.innerText = user.stats?.following || 0;
+
+        const dateEl = document.getElementById('user-date');
+        const joinedDate = new Date(user.history?.joined || Date.now());
+        if (dateEl) dateEl.innerText = 'Joined: ' + joinedDate.toLocaleDateString();
+
+        if (user.verified) {
+            const badge = document.getElementById('verified');
+            if (badge) badge.innerHTML = '<md-icon name="verified" width="20" height="20" fill="var(--md-sys-color-primary)"></md-icon>';
+        }
+        if (user.beta) {
+            const badge = document.getElementById('beta');
+            if (badge) badge.innerHTML = '<md-icon name="beta" width="20" height="20" fill="var(--md-sys-color-primary)"></md-icon>';
+        }
+        if (user.admin) {
+            const badge = document.getElementById('admin');
+            if (badge) badge.innerHTML = '<md-icon name="admin" width="20" height="20" fill="var(--md-sys-color-primary)"></md-icon>';
+        }
+
+        if (user.online) {
+            const avatar = document.getElementById('avatar');
+            if (avatar) avatar.classList.add('online');
+        }
+
+        const followButton = document.querySelector('.follow-button');
+        if (storage.get('user') == user.name) {
+            followButton.innerText = 'Edit Profile';
+            followButton.dataset.action = 'edit-profile';
+        } else {
+            followButton.dataset.action = 'follow';
+        }
+    }
+
+    async function renderPosts(feedPosts) {
+        if (feedPosts.pinned && feedPosts.pinned.length > 0) {
+            const pContainer = document.getElementById('pinned-container');
+            if (pContainer) {
+                const pinnedCard = await PostCard(feedPosts.pinned[0]);
+                pContainer.innerHTML = '<div class="pinned-post" style="position: relative;">' +
+                    pinnedCard +
+                    '<span class="pin-indicator" style="position: absolute; top: 12px; right: 12px; opacity: 0.5;"><md-icon name="pin"></md-icon></span>' +
+                    '</div>';
+            }
+        } else {
+            const pContainer = document.getElementById('pinned-container');
+            if (pContainer) pContainer.remove();
+        }
+
+        document.querySelectorAll('.skeleton-post').forEach(el => el.remove());
+
+        const loader = document.getElementById('loader');
+        if (!loader) return;
+
+        const existing = document.querySelectorAll('.content[data-page="feed"] > .post:not(.skeleton-post)');
+        existing.forEach(el => el.remove());
+
+        const postsHTML = (await Promise.all((feedPosts.posts || []).map(post => PostCard(post)))).join('');
+        loader.insertAdjacentHTML('beforebegin', postsHTML);
+        loader.style.display = 'none';
+    }
+
+    export function setup(params) {
+        const username = params.username;
+
+        params.bio = '<span class="skeleton" style="width: 250px; display: inline-block; border-radius: 4px;">&nbsp;</span>';
+        params.followers = '<span class="skeleton" style="width: 30px; display: inline-block; border-radius: 4px;">&nbsp;</span>';
+        params.following = '<span class="skeleton" style="width: 30px; display: inline-block; border-radius: 4px;">&nbsp;</span>';
+        params.joined = '<span class="skeleton" style="width: 80px; display: inline-block; border-radius: 4px;">&nbsp;</span>';
+        params.pinned = '<div id="pinned-container"></div>';
+    }
+
+    export function mounted(container, params) {
+        const username = params.username;
+        _cancelProfile = apiSWR(`/users/${username}`, {}, renderProfile, () => loadPage('404'));
+        _cancelPosts = apiSWR(`/users/${username}/posts`, {}, renderPosts);
+    }
+
+    export function unmount() {
+        if (_cancelProfile) { _cancelProfile(); _cancelProfile = null; }
+        if (_cancelPosts) { _cancelPosts(); _cancelPosts = null; }
+    }
+</script>
+
+<style>
+    .profile-area {
+        border-radius: 4px;
+        overflow: hidden;
+    }
+
+    .banner {
+        height: 256px;
+        margin-bottom: -10%;
+        width: 100%;
+        background-color: var(--md-sys-color-surface-container);
+        overflow: hidden;
+        border-radius: 4px;
+    }
+
+    .banner img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    .profile-info {
+        padding: 0.25rem 1rem;
+        display: flex;
+        justify-content: space-between;
+        background-color: var(--md-sys-color-surface-container);
+    }
+
+    .profile-avatar {
+        width: 8rem;
+        height: 8rem;
+        border-radius: 100px;
+        box-sizing: border-box;
+        border: 5px solid var(--md-sys-color-surface-container);
+        background-color: var(--md-sys-color-surface-container);
+        background-size: cover;
+        background-position: center;
+        background-repeat: no-repeat;
+        /* overflow: hidden; */
+        position: relative;
+    }
+
+    .profile-avatar img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+
+        border-radius: 100px;
+    }
+
+    .profile-avatar.online::after {
+        content: '';
+        position: absolute;
+        bottom: 2px;
+        right: 2px;
+        width: 2rem;
+        height: 2rem;
+        border-radius: 100px;
+        background-color: #29cd8e;
+        border: 5px solid var(--md-sys-color-surface-container);
+        box-sizing: border-box;
+    }
+
+    .profile-name {
+        display: flex;
+        align-items: center;
+    }
+
+    .profile-name .username {
+        font-size: 1.4rem;
+        font-weight: 600;
+    }
+
+    .follow-button {
+        margin-top: 8px;
+        min-width: 100px;
+        width: max-content;
+        border-radius: 100px;
+        padding: 12px 32px;
+        box-sizing: border-box;
+        font-size: 0.9em;
+        background-color: var(--md-sys-color-primary);
+        color: var(--md-sys-color-on-primary);
+        outline: none;
+        font-weight: 700;
+        cursor: pointer;
+        transition: background 0.2s var(--transition-function);
+    }
+
+    #bio {
+        line-height: 1.2;
+    }
+
+    .profile-info.bottom {
+        padding-bottom: 8px;
+    }
+
+    .profile-info .date,
+    .profile-info .stats {
+        font-size: 0.9rem;
+        font-style: italic;
+        opacity: 0.75;
+        text-align: right;
+    }
+
+    .profile-badge {
+        display: inline-flex;
+        align-items: center;
+        margin-left: 0.25rem;
+        margin-top: 2px;
+    }
+
+    @media (max-width: 900px) {
+        .content {
+            padding-top: 0;
+        }
+
+        .banner {
+            height: calc(120px + var(--titlebar-height) + env(safe-area-inset-top));
+        }
+
+        .profile-area {
+            border-radius: 0;
+        }
+
+        .profile-info {
+            background-color: transparent;
+        }
+
+        .profile-avatar {
+            background: var(--md-sys-color-surface);
+            border-color: var(--md-sys-color-surface);
+        }
+    }
+</style>
+<title>@{username} - Worm</title>
+<w-titlebar w-title="@{username}" show-back="true" transparent="true"></w-titlebar>
+<div class="content" data-page="feed">
+    <div class="profile-area">
+        <div class="banner">
+            <img src="https://api.wasteof.money/users/{username}/banner?optimized=true" class="profile-banner">
+        </div>
+        <div class="profile-info">
+            <div class="profile-section">
+                <div class="profile-avatar" id="avatar">
+                    <img src="https://api.wasteof.money/users/{username}/picture">
+                </div>
+                <div class="profile-name">
+                    <span class="username">@{username}</span>
+                    <span class="profile-badge" id="verified"></span>
+                    <span class="profile-badge" id="beta"></span>
+                    <span class="profile-badge" id="admin"></span>
+                </div>
+            </div>
+            <div class="profile-section" style="margin-top: calc(10% + 5px);">
+                <md-icon-button id="profile-more" data-dropdown="profile-context" data-id="{username}"
+                    style="margin-right: 4px;">
+                    <md-icon name="more_vert"></md-icon>
+                </md-icon-button>
+                <button class="follow-button">
+                    <md-ripple></md-ripple>
+                    <span>Follow</span>
+                </button>
+            </div>
+        </div>
+        <div class="profile-info">
+            <span id="bio">{bio}</span>
+        </div>
+        <div class="profile-info bottom">
+            <div>
+                <span class="stats">Followers: <span id="followers">{followers}</span> - Following: <span
+                        id="following">{following}</span></span>
+            </div>
+            <div>
+                <span class="date" id="user-date">Joined: {joined}</span>
+            </div>
+        </div>
+    </div>
+    {pinned}
+    <div class="loader" id="loader">
+        <md-loader></md-loader>
+    </div>
+</div>

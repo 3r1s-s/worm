@@ -1,0 +1,19 @@
+<script>
+    import { modals } from "/src/components/md-modals.js";
+    export function setup(ctx) {
+    }
+
+    export function mounted(container, ctx = {}) {
+        document.getElementById('working-btn').addEventListener('click', () => {
+            modals.open('working', { label: 'Working...', dismissible: false });
+        });
+    }
+
+    export function unmount() {
+    }
+</script>
+<title>Debug - Worm</title>
+
+<div>
+    <md-button id="working-btn">working modal</md-button>
+</div>
