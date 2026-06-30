@@ -1,4 +1,4 @@
-import { modals } from "../../scripts/modals.js";
+import { modals } from "../../components/md-modals.js";
 
 export default function basicModal(params, closeThisModal, modalWrapper) {
     console.log(params);

@@ -9,6 +9,8 @@ import { PostCard } from "/src/components/w-post.js";
 export default function newpostModal(params, closeThisModal, modalWrapper) {
     const root = modalWrapper || document;
     const isComment = !!params?.postId;
+    const isWall = !!params?.wallUsername;
+    const isWallReply = isWall && !!params?.parentId;
     const isRepost = !!params?.repostId;
     const isEdit = !!params?.editId;
 
@@ -22,9 +24,11 @@ export default function newpostModal(params, closeThisModal, modalWrapper) {
 
     const input = root.querySelector('.post-input');
     if (input) {
-        input.placeholder = isComment
+        input.placeholder = isComment || isWallReply
             ? 'Write a comment...'
-            : isRepost
+            : isWall
+                ? `Write on @${params.wallUsername}'s wall...`
+                : isRepost
                 ? 'What do you think about this post?'
                 : "What's happening?";
         input.addEventListener('input', () => {
@@ -40,12 +44,12 @@ export default function newpostModal(params, closeThisModal, modalWrapper) {
     }
 
     const submitBtn = root.querySelector('#open-another-modal');
-    if (submitBtn) submitBtn.textContent = isComment ? 'Reply' : isRepost ? 'Repost' : isEdit ? 'Save' : 'Post';
+    if (submitBtn) submitBtn.textContent = isComment || isWallReply ? 'Reply' : isRepost ? 'Repost' : isEdit ? 'Save' : 'Post';
 
-    // Post preview (comment = above input, repost = below attachments)
-    if (isComment || isRepost) {
-        const container = root.querySelector(isComment ? '#post-preview' : '#repost-preview');
-        if (isComment && params.parentPreview) {
+    // Post preview (comment/wall reply = above input, repost = below attachments)
+    if (isComment || isWallReply || isRepost) {
+        const container = root.querySelector(isComment || isWallReply ? '#post-preview' : '#repost-preview');
+        if ((isComment || isWallReply) && params.parentPreview) {
             container.innerHTML = `
                 <div class="newpost-preview-label">Replying to</div>
                 <div class="newpost-comment-preview-card">
@@ -56,7 +60,7 @@ export default function newpostModal(params, closeThisModal, modalWrapper) {
         } else {
             const previewId = isComment ? params.postId : params.repostId;
             const label = isComment ? 'Replying to' : 'Reposting';
-            loadPreview(previewId, container, label);
+            if (previewId) loadPreview(previewId, container, label);
         }
     }
 
@@ -129,7 +133,7 @@ export default function newpostModal(params, closeThisModal, modalWrapper) {
 
         submitBtn.disabled = true;
         await modals.open('working', {
-            label: isEdit ? 'Saving...' : isComment ? 'Sending reply...' : isRepost ? 'Sending repost...' : 'Sending post...', dismissible: false,
+            label: isEdit ? 'Saving...' : isComment || isWallReply ? 'Sending reply...' : isWall ? 'Posting to wall...' : isRepost ? 'Sending repost...' : 'Sending post...', dismissible: false,
             onDismiss: () => { submitBtn.disabled = false; },
         });
 
@@ -152,6 +156,18 @@ export default function newpostModal(params, closeThisModal, modalWrapper) {
                 toast.show({
                     text: 'Comment posted.',
                     button: { label: 'View', action: () => router.navigate(`/posts/${params.postId}#comments-${comment.id}`) },
+                });
+            } else if (isWall) {
+                const comment = await api(`/users/${encodeURIComponent(params.wallUsername)}/wall`, {
+                    method: 'POST',
+                    body: JSON.stringify({ content: html, parent: params.parentId ?? null }),
+                });
+                const commentId = comment.id || comment._id || comment.comment?.id || comment.comment?._id;
+                modals.closeLast();
+                closeThisModal();
+                toast.show({
+                    text: isWallReply ? 'Reply posted.' : 'Wall post sent.',
+                    button: commentId ? { label: 'View', action: () => router.navigate(`/@${params.wallUsername}/wall#comments-${commentId}`) } : undefined,
                 });
             } else {
                 const body = isRepost

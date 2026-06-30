@@ -7,6 +7,11 @@
         document.getElementById('working-btn').addEventListener('click', () => {
             modals.open('working', { label: 'Working...', dismissible: false });
         });
+        document.getElementById('clear-ls-btn').addEventListener('click', () => {
+            localStorage.clear();
+            sessionStorage.clear();
+            window.location.reload();
+        });
     }
 
     export function unmount() {
@@ -16,4 +21,5 @@
 
 <div>
     <md-button id="working-btn">working modal</md-button>
+    <md-button id="clear-ls-btn">clear localstorage</md-button>
 </div>

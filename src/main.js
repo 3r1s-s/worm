@@ -26,6 +26,7 @@ import { storage } from './scripts/storage.js';
 import { haptic } from './scripts/haptics.js';
 import { contextMenu } from './scripts/context.js';
 import { initSocket } from './scripts/socket.js';
+import { activateAccount, getAccounts, isActiveAccount } from './scripts/accounts.js';
 
 export const splash = document.querySelector('.splash');
 
@@ -37,6 +38,7 @@ router.add("/notifications", "notifications");
 router.add("/search/*", "search");
 router.add("/@:username/followers", params => loadPage("follows", { ...params, type: "followers" }));
 router.add("/@:username/following", params => loadPage("follows", { ...params, type: "following" }));
+router.add("/@:username/wall", "wall");
 router.add("/@:username/*", "profile");
 router.add("/users/:username", "users"); // legacy url
 router.add("/login", "login");
@@ -78,6 +80,10 @@ document.addEventListener('click', async e => {
     if (!button) return;
     e.stopPropagation();
 
+    if (button.matches('[aria-disabled="true"], .disabled')) {
+        e.preventDefault();
+        return;
+    }
 
     const action = button.dataset.action;
     const id = button.dataset.id;
@@ -125,6 +131,29 @@ document.addEventListener('click', async e => {
             modals.open("newpost", { postId, parentId, parentPreview });
             break;
         }
+
+        case 'wall-comment': {
+            if (!requireAuth('You need to be signed in to write on walls.')) break;
+            const wallUsername = button.dataset.wall;
+            const parentId = button.dataset.parent || null;
+            if (!wallUsername) break;
+
+            let parentPreview = null;
+            if (parentId) {
+                const commentEl = button.closest('.post.comment');
+                parentPreview = {
+                    author: button.dataset.author || '',
+                    contentHtml: commentEl?.querySelector('.post-content')?.innerHTML || '',
+                };
+            }
+            modals.open("newpost", { wallUsername, parentId, parentPreview });
+            break;
+        }
+
+        case 'profile-wall':
+            e.preventDefault();
+            router.navigate(`/@${id}/wall`);
+            break;
 
         case 'profile':
             e.preventDefault();
@@ -342,7 +371,7 @@ contextMenu.register('post-context', (e, el) => {
             label: 'Report',
             icon: "flag",
             danger: true,
-            action: () => modals.open('report', { id })
+            action: () => modals.open('report', { id, type: 'post' })
         },
     ];
 });
@@ -391,7 +420,8 @@ contextMenu.register('comment-context', (e, el) => {
             danger: true,
             action: () => {
                 modals.open('report', {
-                    id: el.dataset.id
+                    id: el.dataset.id,
+                    type: 'comment'
                 });
             }
         }
@@ -585,6 +615,18 @@ init();
 
 contextMenu.register('accounts', (e, el) => {
     const username = el.dataset.id;
+    const accountItems = getAccounts()
+        .filter((account) => !isActiveAccount(account.username))
+        .map((account) => ({
+            label: `@${account.username}`,
+            pfp: `https://api.wasteof.money/users/${account.username}/picture`,
+            iconAlt: account.username,
+            action: () => {
+                activateAccount(account.username);
+                window.location.reload();
+            }
+        }));
+
     return [
         {
             type: 'html',
@@ -599,12 +641,13 @@ contextMenu.register('accounts', (e, el) => {
             </div>
         `
         },
+        ...accountItems,
         "separator",
         {
             label: 'Add account',
             icon: 'add',
             action: () => {
-                modals.open('login');
+                modals.open('manageaccounts', { mode: 'add' });
             }
         }
     ];

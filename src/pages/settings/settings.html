@@ -1,9 +1,8 @@
 <script>
     import { storage } from '/src/scripts/storage.js';
-    import { api, apiSWR } from '/src/scripts/api.js';
+    import { api, apiSWR, logout } from '/src/scripts/api.js';
     import { toast } from '/src/components/md-toast.js';
     import { modals } from '/src/components/md-modals.js';
-    import { router } from '/src/scripts/router.js';
     import { toTop } from '/src/scripts/utils.js';
 
     function refreshImages(container, username) {
@@ -131,17 +130,17 @@
                     });
                 }
 
+                if (action === 'manage-accounts') {
+                    modals.open('manageaccounts');
+                }
+
                 if (action === 'logout') {
                     modals.open('alert', {
                         title: 'Log out',
                         message: 'Are you sure you want to log out?',
                         cancel: 'Cancel',
                         okLabel: 'Log Out',
-                        onConfirm: () => {
-                            storage.clear();
-                            router.navigate('/login');
-                            window.location.reload();
-                        }
+                        onConfirm: logout
                     });
                 }
             }
@@ -601,7 +600,7 @@
         <a class="settings-item" href="https://wasteof.money/settings" target="_blank">
             <div class="settings-item-leading">
                 <div class="settings-item-icon">
-                    <md-icon name="user" width="20px"></md-icon>
+                    <md-icon name="person" width="24px"></md-icon>
                 </div>
                 <div class="settings-info">
                     <span class="settings-item-title">Looking for other settings?</span>
@@ -627,6 +626,22 @@
             </div>
             <md-ripple></md-ripple>
         </div> -->
+    </div>
+    <div class="settings-group">
+        <div class="settings-item" data-settings-action="manage-accounts">
+            <div class="settings-item-leading">
+                <div class="settings-item-icon">
+                    <md-icon name="manage_accounts" width="24px"></md-icon>
+                </div>
+                <div class="settings-info">
+                    <span class="settings-item-title">Manage accounts</span>
+                </div>
+            </div>
+            <div class="settings-action">
+                <md-icon name="chevron"></md-icon>
+            </div>
+            <md-ripple></md-ripple>
+        </div>
     </div>
     <div class="footer">
         <a href="https://wasteof.money/privacy" target="_blank">Privacy</a>

@@ -140,7 +140,14 @@ export class ContextMenu {
                 item.appendChild(check);
             }
 
-            if (value.icon) {
+            const iconImage = value.iconImage || value.avatar || value.pfp;
+            if (iconImage) {
+                const icon = document.createElement('img');
+                icon.src = iconImage;
+                icon.alt = value.iconAlt || '';
+                icon.classList.add('context-icon', 'context-image-icon');
+                item.appendChild(icon);
+            } else if (value.icon) {
                 const icon = document.createElement('md-icon');
                 icon.setAttribute('name', value.icon);
                 icon.setAttribute('width', '20');

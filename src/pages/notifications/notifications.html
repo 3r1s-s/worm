@@ -88,6 +88,7 @@
                 const actor = notif.dataset.actor;
                 const postId = notif.dataset.postId;
                 const commentPost = notif.dataset.commentPost;
+                const wallOwner = notif.dataset.wallOwner;
 
                 if (type === 'follow' && actor) {
                     router.navigate('/users/' + actor);
@@ -95,6 +96,8 @@
                     router.navigate('/posts/' + postId);
                 } else if (['comment', 'comment_reply', 'comment_mention'].includes(type) && commentPost) {
                     router.navigate('/posts/' + commentPost);
+                } else if (['wall_comment', 'wall_comment_reply', 'wall_comment_mention'].includes(type) && wallOwner) {
+                    router.navigate(`/@${wallOwner}/wall`);
                 }
             }
         });
@@ -111,8 +114,9 @@
         const actorName = data.data?.actor?.name || '';
         const postId = data.data?.post?._id || '';
         const commentPost = data.data?.comment?.post || '';
+        const wallOwner = getWallOwner(data);
 
-        const baseAttributes = `data-type="${data.type}" data-actor="${actorName}" data-post-id="${postId}" data-comment-post="${commentPost}"`;
+        const baseAttributes = `data-type="${data.type}" data-actor="${actorName}" data-post-id="${postId}" data-comment-post="${commentPost}" data-wall-owner="${wallOwner}"`;
 
         if (['comment', 'comment_reply', 'comment_mention', 'wall_comment', 'wall_comment_reply', 'wall_comment_mention'].includes(data.type)) {
             return `
@@ -142,6 +146,29 @@
                 </div>
             `;
         }
+    }
+
+    function getWallOwner(data) {
+        const sources = [
+            data.data?.wall,
+            data.data?.wallOwner,
+            data.data?.wall_owner,
+            data.data?.wallUser,
+            data.data?.wall_user,
+            data.data?.comment?.wall,
+            data.data?.comment?.wallOwner,
+            data.data?.comment?.wall_owner,
+            data.data?.comment?.wallUser,
+            data.data?.comment?.wall_user,
+        ];
+
+        for (const source of sources) {
+            if (typeof source === 'string' && source) return source;
+            if (source?.name) return source.name;
+            if (source?.username) return source.username;
+        }
+
+        return '';
     }
 </script>
 
@@ -288,7 +315,7 @@
 </style>
 
 <title>Notifications - Worm</title>
-<w-titlebar w-title="Notifications" show-back="true"><md-button id="mark-all-read" variant="text">Mark all as
+<w-titlebar w-title="Notifications"><md-button id="mark-all-read" variant="text">Mark all as
         read</md-button></w-titlebar>
 <div class="content" data-page="notifications">
     <div class="notifications-toolbar">

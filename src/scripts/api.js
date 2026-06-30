@@ -2,6 +2,7 @@ import { storage } from "./storage.js";
 import { haptic } from "./haptics.js";
 import { modals } from "../components/md-modals.js";
 import { router } from "./router.js";
+import { activateAccount, clearActiveSession, removeAccount, saveAccount } from "./accounts.js";
 
 export const postCache = {}; // { id: { data: {...}, comments: [...] } }
 export const loveCache = {}; // { id: true/false }
@@ -48,43 +49,56 @@ export function apiSWR(endpoint, options = {}, onUpdate, onError) {
     return () => { cancelled = true; };
 }
 
-export async function login(user, pass) {
+export async function authenticate(user, pass) {
+    const username = user.toLowerCase();
     const res = await fetch('https://api.wasteof.money/session', {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json'
         },
         body: JSON.stringify({
-            username: user.toLowerCase(),
+            username,
             password: pass
         })
     });
     const data = await res.json();
     if (data.token) {
-        console.log("Logged in!");
-        storage.set('token', data.token);
-        storage.set('user', user.toLowerCase());
-        storage.set('session', true);
-
-        setTimeout(() => {
-            const params = new URLSearchParams(window.location.search);
-            const redirect = params.get('redirect') || '/';
-            router.navigate(redirect);
-            window.location.reload();
-        }, 200);
-        return true;
+        return { username, token: data.token };
     } else if (data.error) {
         throw new Error(data.error);
     }
+
+    throw new Error("Login failed.");
 }
 
-export function logout() {
-    storage.delete('token');
-    storage.delete('user');
-    storage.delete('session');
+export async function login(user, pass) {
+    const account = await authenticate(user, pass);
+
+    console.log("Logged in!");
+    saveAccount(account.username, account.token);
+    activateAccount(account.username);
 
     setTimeout(() => {
-        router.navigate('/');
+        const params = new URLSearchParams(window.location.search);
+        const redirect = params.get('redirect') || '/';
+        router.navigate(redirect);
+        window.location.reload();
+    }, 200);
+    return true;
+}
+
+export async function logout() {
+    const username = storage.get('user');
+
+    if (username) {
+        await removeAccount(username);
+        return;
+    }
+
+    clearActiveSession();
+
+    setTimeout(() => {
+        router.navigate('/login');
         window.location.reload();
     }, 200);
 }

@@ -1,0 +1,369 @@
+<script>
+    import { storage } from "/src/scripts/storage.js";
+    import { api } from "/src/scripts/api.js";
+    import { loadPage } from "/src/scripts/router.js";
+    import { timeAgo } from "/src/scripts/utils.js";
+    import { formatPost } from "/src/components/w-post.js";
+    import { createLoadMoreButton, listIsLastPage, listItems, setLoadMoreLoading } from "/src/scripts/list-utils.js";
+    import { toast } from "/src/components/md-toast.js";
+
+    let _wallRequestId = 0;
+    let _wallPage = 1;
+    let _wallLoading = false;
+    let _wallDone = false;
+    let _wallUsername = '';
+    let _wallLoadMoreButton = null;
+
+    export function setup(ctx) {
+        ctx.username = ctx.username || '';
+    }
+
+    export function mounted(container, ctx = {}) {
+        const root = container || document;
+        const wallContainer = root.querySelector('#wall-comments');
+        const composer = root.querySelector('#wall-composer');
+        const username = storage.get('user');
+
+        if (!ctx.username) {
+            loadPage('404');
+            return;
+        }
+
+        _wallUsername = ctx.username;
+        _wallPage = 1;
+        _wallDone = false;
+        _wallLoading = false;
+
+        const titlebar = root.querySelector('w-titlebar');
+        titlebar?.setAttribute('w-title', `@${ctx.username}'s wall`);
+
+        if (composer) {
+            composer.innerHTML = `
+                <div class="newpost post unfocused" data-action="wall-comment" data-wall="${ctx.username}">
+                    <div class="pfp-container">
+                        <img src="https://api.wasteof.money/users/${username}/picture" class="pfp" alt="">
+                    </div>
+                    <div class="post-container">
+                        <div class="post-header">
+                            <span>@${username || 'user'}</span>
+                        </div>
+                        <div class="post-content">
+                            <p style="margin-top:0;">Write on @${ctx.username}'s wall...</p>
+                        </div>
+                    </div>
+                    <md-ripple></md-ripple>
+                </div>
+            `;
+        }
+
+        _wallLoadMoreButton = createLoadMoreButton('Load more wall posts');
+        _wallLoadMoreButton.addEventListener('click', () => loadWallComments(wallContainer));
+        wallContainer?.insertAdjacentElement('afterend', _wallLoadMoreButton);
+        loadWallComments(wallContainer);
+
+        wallContainer?.addEventListener('click', event => {
+            const toggle = event.target.closest('.show-replies');
+            if (!toggle || !wallContainer.contains(toggle)) return;
+
+            const commentId = toggle.dataset.commentId;
+            const repliesContainer = getRepliesContainer(wallContainer, commentId);
+            if (!repliesContainer) return;
+
+            if (repliesContainer.dataset.loaded === 'true') {
+                setRepliesOpen(toggle, repliesContainer, !repliesContainer.classList.contains('open'));
+                return;
+            }
+
+            loadReplies(commentId, toggle, repliesContainer);
+        });
+    }
+
+    export function unmount() {
+        _wallRequestId++;
+        _wallLoadMoreButton = null;
+    }
+
+    async function loadWallComments(wallContainer) {
+        if (!wallContainer) return;
+        if (_wallLoading || _wallDone) return;
+
+        const requestId = ++_wallRequestId;
+        const page = _wallPage;
+        _wallLoading = true;
+
+        if (page === 1) {
+            wallContainer.innerHTML = '<div class="wall-page-loading"><md-loader></md-loader></div>';
+        } else {
+            setLoadMoreLoading(_wallLoadMoreButton, true);
+        }
+
+        try {
+            const data = await api(`/users/${encodeURIComponent(_wallUsername)}/wall?page=${page}`);
+            if (requestId !== _wallRequestId || !wallContainer.isConnected) return;
+
+            const comments = listItems(data, ['comments', 'results']);
+            if (page === 1) wallContainer.innerHTML = '';
+
+            if (comments.length) {
+                wallContainer.insertAdjacentHTML('beforeend', comments.map(comment => wallCommentCard(comment)).join(''));
+                scrollToWallHash();
+                _wallDone = listIsLastPage(data);
+                if (!_wallDone) _wallPage++;
+            } else {
+                _wallDone = true;
+                if (page === 1) {
+                    wallContainer.innerHTML = '<div class="wall-page-state">No wall posts yet.</div>';
+                }
+            }
+        } catch (err) {
+            console.error("Failed to load wall:", err);
+            toast.show({ text: 'Failed to load wall.' });
+            if (requestId === _wallRequestId && wallContainer.isConnected && page === 1) {
+                wallContainer.innerHTML = '<div class="wall-page-state">Could not load wall.</div>';
+            }
+        } finally {
+            if (requestId === _wallRequestId) {
+                _wallLoading = false;
+                setLoadMoreLoading(_wallLoadMoreButton, false);
+                if (_wallLoadMoreButton) _wallLoadMoreButton.style.display = _wallDone ? 'none' : 'flex';
+            }
+        }
+    }
+
+    async function loadReplies(commentId, toggle, repliesContainer) {
+        setRepliesOpen(toggle, repliesContainer, true);
+        repliesContainer.innerHTML = '<div class="wall-page-loading replies-loading"><md-loader></md-loader></div>';
+
+        try {
+            const data = await api('/comments/' + encodeURIComponent(commentId) + '/replies');
+            if (!repliesContainer.isConnected) return;
+
+            const replies = data.comments || [];
+            repliesContainer.dataset.loaded = 'true';
+            repliesContainer.innerHTML = replies.length
+                ? replies.map(reply => wallCommentCard(reply, true)).join('')
+                : '<div class="wall-page-state replies-empty">No replies yet.</div>';
+            scrollToWallHash();
+        } catch (err) {
+            console.error("Failed to load wall replies:", err);
+            if (repliesContainer.isConnected) {
+                repliesContainer.innerHTML = '<div class="wall-page-state replies-empty">Could not load replies.</div>';
+            }
+        }
+    }
+
+    function wallCommentCard(comment, isReply = false) {
+        const id = comment._id || comment.id || '';
+        const author = comment.poster?.name || '';
+
+        return `
+            <div class="post comment ${isReply ? 'comment-reply' : ''}" id="comments-${id}">
+                <div class="pfp-container">
+                    <img src="https://api.wasteof.money/users/${author}/picture" class="pfp" alt="">
+                </div>
+                <div class="post-container">
+                    <div class="post-header">
+                        <div class="post-author">
+                            <a href="/@${author}">@${author}</a>
+                        </div>
+                        <div class="post-date">${timeAgo(comment.time)}</div>
+                    </div>
+                    <div class="post-content">
+                        ${formatPost(comment.content || '')}
+                    </div>
+                    <div class="comment-actions">
+                        <button class="comment-reply-btn" type="button" data-action="wall-comment" data-wall="${_wallUsername}" data-parent="${id}" data-author="${author}">
+                            Reply
+                        </button>
+                        ${comment.hasReplies ? `
+                            <button class="show-replies" type="button" data-comment-id="${id}">
+                                <span class="show-replies-arrow"><md-icon name="chevron_back" width="16" height="16"></md-icon></span>
+                                <span class="show-replies-label">Show replies</span>
+                                <md-ripple></md-ripple>
+                            </button>
+                        ` : ''}
+                    </div>
+                    <div class="comment-replies" data-comment-id="${id}"></div>
+                </div>
+            </div>
+        `;
+    }
+
+    function getRepliesContainer(wallContainer, commentId) {
+        return Array.from(wallContainer.querySelectorAll('.comment-replies'))
+            .find(container => container.dataset.commentId === commentId);
+    }
+
+    function setRepliesOpen(toggle, repliesContainer, open) {
+        toggle.classList.toggle('open', open);
+        repliesContainer.classList.toggle('open', open);
+
+        const label = toggle.querySelector('.show-replies-label');
+        if (label) label.textContent = open ? 'Hide replies' : 'Show replies';
+    }
+
+    function scrollToWallHash() {
+        if (!window.location.hash) return;
+
+        try {
+            const target = document.querySelector(window.location.hash);
+            if (target) {
+                requestAnimationFrame(() => {
+                    target.scrollIntoView({ behavior: 'smooth' });
+                });
+            }
+        } catch (err) {
+            console.warn('Invalid wall hash:', window.location.hash);
+        }
+    }
+</script>
+
+<style>
+    .wall-page {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+    }
+
+    .wall-page-loading,
+    .wall-page-state {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 1.5rem;
+        min-height: 72px;
+        box-sizing: border-box;
+        color: var(--md-sys-color-on-surface-variant);
+        background: var(--md-sys-color-surface-container);
+        border-radius: 4px;
+
+        user-select: none;
+        -webkit-user-select: none;
+    }
+
+    .wall-heading {
+        display: flex;
+        align-items: center;
+        padding: 0.85rem 1rem;
+        background: var(--md-sys-color-surface-container);
+        color: var(--md-sys-color-on-surface);
+        border-radius: 4px;
+        font-weight: 500;
+
+        user-select: none;
+        -webkit-user-select: none;
+    }
+
+    .wall-comments-list {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+    }
+
+    .post.comment .post-content {
+        user-select: text;
+        -webkit-user-select: text;
+    }
+
+    .post.comment .pfp-container {
+        width: 30px;
+        height: 30px;
+    }
+
+    .comment-actions {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        margin-top: 8px;
+    }
+
+    .comment-reply-btn {
+        background: none;
+        border: none;
+        padding: 2px 6px;
+        border-radius: 100px;
+        font-size: 0.8rem;
+        font-weight: 500;
+        color: var(--md-sys-color-on-surface-variant);
+        cursor: pointer;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .comment-reply-btn:hover {
+        background: var(--md-sys-color-surface-container-high);
+    }
+
+    .show-replies {
+        width: max-content;
+        padding: 4px 8px;
+        border-radius: 100px;
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        color: var(--md-sys-color-primary);
+        background: transparent;
+        cursor: pointer;
+        position: relative;
+    }
+
+    .show-replies-arrow {
+        display: flex;
+        transform: rotate(-90deg);
+        transition: transform 0.2s var(--transition-function);
+    }
+
+    .show-replies.open .show-replies-arrow {
+        transform: rotate(90deg);
+    }
+
+    .show-replies-label {
+        font-size: 0.85rem;
+        font-variation-settings: "OPSZ" 16;
+    }
+
+    .comment-replies {
+        display: none;
+        flex-direction: column;
+        gap: 2px;
+        margin-top: 10px;
+        padding-left: 10px;
+        border-left: 2px solid var(--md-sys-color-outline-variant);
+    }
+
+    .comment-replies.open {
+        display: flex;
+    }
+
+    .post.comment-reply {
+        padding: 0.75rem 0 0.75rem 0.75rem;
+    }
+
+    .replies-loading,
+    .replies-empty {
+        min-height: 48px;
+        padding: 0.75rem;
+        background: transparent;
+    }
+
+    @media (max-width: 900px) {
+
+        .wall-heading,
+        .wall-page-loading,
+        .wall-page-state {
+            background-color: transparent;
+        }
+    }
+</style>
+
+<title>@{username}'s Wall - Worm</title>
+<w-titlebar w-title="@{username}'s wall" show-back="true"></w-titlebar>
+<div class="content" data-page="wall">
+    <div class="wall-page">
+        <div id="wall-composer">
+            <div class="wall-page-loading"><md-loader></md-loader></div>
+        </div>
+        <div id="wall-comments" class="wall-comments-list">
+        </div>
+    </div>
+</div>

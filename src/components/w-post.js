@@ -43,7 +43,7 @@ export async function PostCard(post, isRepost = false) {
             <span class="count">${post.reposts}</span>
             <md-ripple></md-ripple>
         </div>
-        <div class="post-comments post-action" data-action="comment" data-id="${post._id}">
+        <div class="post-comments post-action ${post.locked ? 'disabled' : ''}" data-action="comment" data-id="${post._id}" ${post.locked ? 'aria-disabled="true" title="Comments are locked"' : ''}>
             <span class="action-icon">
                 <md-icon name="comment"></md-icon>
             </span>
