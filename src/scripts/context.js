@@ -101,6 +101,14 @@ export class ContextMenu {
         );
 
         for (const [key, value] of entries) {
+            if (value?.type === 'html') {
+                const html = document.createElement('div');
+                html.classList.add('context-html');
+                html.innerHTML = value.html;
+                menu.appendChild(html);
+                continue;
+            }
+
             if (key.startsWith('separator') || value === 'separator') {
                 const separator = document.createElement('div');
                 separator.classList.add('context-separator');

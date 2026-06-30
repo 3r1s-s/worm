@@ -61,14 +61,15 @@
             followText.innerText = 'Edit Profile';
             followButton.dataset.action = 'edit-profile';
             followButton.classList.add('edit-profile');
+            document.getElementById('profile-buttons').style.display = 'block';
         } else {
             followText.innerText = 'Follow';
             followButton.dataset.action = 'follow';
             followButton.classList.remove('edit-profile');
-            updateFollowState(user);
+            updateFollowState(user).then(() => {
+                document.getElementById('profile-buttons').style.display = 'block';
+            });
         }
-
-        document.getElementById('profile-buttons').style.display = 'block';
     }
 
     function getDirectFollowState(user) {
@@ -304,7 +305,7 @@
     }
 
     .follow-button.following {
-        background-color: transparent;
+        background-color: var(--md-sys-color-surface-container-highest);
         color: var(--md-sys-color-on-surface);
     }
 
@@ -403,8 +404,9 @@
         </div>
         <div class="profile-info bottom">
             <div>
-                <span class="stats"><a class="profile-stat-link" href="/@{username}/followers">Followers: <span id="followers">{followers}</span></a> - <a class="profile-stat-link" href="/@{username}/following">Following: <span
-                        id="following">{following}</span></a></span>
+                <span class="stats"><a class="profile-stat-link" href="/@{username}/followers">Followers: <span
+                            id="followers">{followers}</span></a> - <a class="profile-stat-link"
+                        href="/@{username}/following">Following: <span id="following">{following}</span></a></span>
             </div>
             <div>
                 <span class="date" id="user-date">Joined: {joined}</span>

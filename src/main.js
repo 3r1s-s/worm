@@ -580,3 +580,32 @@ document.addEventListener('keydown', e => {
 });
 
 init();
+
+// accoutn switcher
+
+contextMenu.register('accounts', (e, el) => {
+    const username = el.dataset.id;
+    return [
+        {
+            type: 'html',
+            html: `
+            <div class="user-popup">
+                <div class="user-avatar online">
+                    <img src="https://api.wasteof.money/users/${username}/picture" alt="${username}">
+                </div>
+                <div class="user-info">
+                    <span class="user-username">@${username}</span>
+                </div>
+            </div>
+        `
+        },
+        "separator",
+        {
+            label: 'Add account',
+            icon: 'add',
+            action: () => {
+                modals.open('login');
+            }
+        }
+    ];
+});

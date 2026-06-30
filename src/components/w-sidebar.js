@@ -86,11 +86,13 @@ export const sidebar = {
                 </div>
                 
                 <div class="user-area">
-                    <div class="user-avatar online">
-                        <img src="${this.state.avatar}" alt="${this.state.username}">
-                    </div>
-                    <div class="user-info">
-                        <span class="user-username">${this.state.username}</span>
+                    <div data-dropdown="accounts" data-id="${this.state.username}" class="ua-inner">
+                        <div class="user-avatar online">
+                            <img src="${this.state.avatar}" alt="${this.state.username}">
+                        </div>
+                        <div class="user-info">
+                            <span class="user-username">${this.state.username}</span>
+                        </div>
                     </div>
                     <div class="user-actions">
                         <a class="icon-button" href="/settings">
