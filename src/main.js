@@ -377,6 +377,7 @@ contextMenu.register('post-context', (e, el) => {
 });
 
 contextMenu.register('comment-context', (e, el) => {
+    // we will need to fix support for #comments-<id> anchors in the future
     return [
         {
             label: 'Copy link',
@@ -384,7 +385,7 @@ contextMenu.register('comment-context', (e, el) => {
             action: () => {
                 const id = el.dataset.id;
                 const postid = el.dataset.post;
-                const url = `https://wasteof.eris.cafe/posts/${postid}#comments-${id}`;
+                const url = `https://wasteof.eris.cafe/posts/${postid}`;
                 navigator.clipboard.writeText(url);
 
                 toast.show({ text: 'Link copied' });
@@ -396,11 +397,15 @@ contextMenu.register('comment-context', (e, el) => {
             action: () => {
                 const id = el.dataset.id;
                 const postid = el.dataset.post;
-                const url = `https://wasteof.eris.cafe/posts/${postid}#comments-${id}`;
-                navigator.share({
-                    title: 'Comment',
-                    url: url
-                });
+                const url = `https://wasteof.eris.cafe/posts/${postid}`;
+                try {
+                    navigator.share({
+                        title: 'Comment',
+                        url: url
+                    });
+                } catch {
+                    modals.open('alert', { title: 'Error', message: 'Failed to share comment' });
+                }
             }
         },
         {
@@ -425,6 +430,85 @@ contextMenu.register('comment-context', (e, el) => {
                 });
             }
         }
+    ];
+});
+
+contextMenu.register('wall-comment-context', (e, el) => {
+    const id = el.dataset.id;
+    const wall = el.dataset.wall;
+    const owner = el.dataset.owner;
+    const canDelete = owner === storage.get('user') || wall === storage.get('user');
+    // same here with hash anchors
+    const common = [
+        {
+            label: 'Copy link',
+            icon: "copy",
+            action: () => {
+                const url = `https://wasteof.eris.cafe/@${wall}/wall`;
+                navigator.clipboard.writeText(url);
+
+                toast.show({ text: 'Link copied' });
+            }
+        },
+        {
+            label: 'Share',
+            icon: "share",
+            action: () => {
+                const url = `https://wasteof.eris.cafe/@${wall}/wall`;
+                navigator.share({
+                    title: 'Wall comment',
+                    url: url
+                });
+            }
+        },
+        {
+            label: 'View on wasteof.money',
+            icon: "new_tab",
+            action: () => {
+                const url = `https://wasteof.money/users/${wall}/wall?from=worm&redirect=false#comments-${id}`;
+                window.open(url, '_blank');
+            }
+        },
+        "separator",
+        {
+            label: 'Report',
+            icon: "flag",
+            danger: true,
+            action: () => {
+                modals.open('report', {
+                    id,
+                    type: 'comment'
+                });
+            }
+        }
+    ];
+
+    if (!canDelete) return common;
+
+    return [
+        ...common,
+        {
+            label: 'Delete',
+            icon: 'delete',
+            danger: true,
+            action: () => {
+                modals.open('alert', {
+                    title: 'Delete wall comment',
+                    message: 'This cannot be undone.',
+                    cancel: 'Cancel',
+                    okLabel: 'Delete',
+                    onConfirm: async () => {
+                        try {
+                            await api(`/comments/${encodeURIComponent(id)}`, { method: 'DELETE' });
+                            document.getElementById(`wallcomment-${id}`)?.remove();
+                            toast.show({ text: 'Wall comment deleted.' });
+                        } catch {
+                            toast.show({ text: 'Failed to delete wall comment.' });
+                        }
+                    },
+                });
+            }
+        },
     ];
 });
 

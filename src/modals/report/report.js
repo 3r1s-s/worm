@@ -25,15 +25,14 @@ export default function reportModal(params, closeThisModal, modalWrapper) {
             return;
         }
 
-        if (params.type === 'comment') {
-            toast.show({ text: 'Comment reports are not supported yet.' });
-            return;
-        }
-
         okBtn.disabled = true;
 
         try {
-            await api(`/posts/${encodeURIComponent(params.id)}/report`, {
+            const endpoint = params.type === 'comment'
+                ? `/comments/${encodeURIComponent(params.id)}/report`
+                : `/posts/${encodeURIComponent(params.id)}/report`;
+
+            await api(endpoint, {
                 method: 'POST',
                 body: JSON.stringify({
                     type: 'none',

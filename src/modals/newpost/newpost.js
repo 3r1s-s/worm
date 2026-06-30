@@ -167,7 +167,7 @@ export default function newpostModal(params, closeThisModal, modalWrapper) {
                 closeThisModal();
                 toast.show({
                     text: isWallReply ? 'Reply posted.' : 'Wall post sent.',
-                    button: commentId ? { label: 'View', action: () => router.navigate(`/@${params.wallUsername}/wall#comments-${commentId}`) } : undefined,
+                    button: commentId ? { label: 'View', action: () => router.navigate(`/@${params.wallUsername}/wall#wallcomment-${commentId}`) } : undefined,
                 });
             } else {
                 const body = isRepost

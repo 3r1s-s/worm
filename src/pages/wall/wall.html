@@ -157,7 +157,7 @@
         const author = comment.poster?.name || '';
 
         return `
-            <div class="post comment ${isReply ? 'comment-reply' : ''}" id="comments-${id}">
+            <div class="post comment ${isReply ? 'comment-reply' : ''}" id="wallcomment-${id}">
                 <div class="pfp-container">
                     <img src="https://api.wasteof.money/users/${author}/picture" class="pfp" alt="">
                 </div>
@@ -167,6 +167,11 @@
                             <a href="/@${author}">@${author}</a>
                         </div>
                         <div class="post-date">${timeAgo(comment.time)}</div>
+                        <div class="post-options-menu">
+                            <md-icon-button id="wall-comment-context" data-dropdown="wall-comment-context" data-id="${id}" data-wall="${_wallUsername}" data-owner="${author}" style="--md-icon-button-icon-size: 18px;--md-icon-button-container-height: 24px;--md-icon-button-container-width: 24px;">
+                                <md-icon name="more_vert"></md-icon>
+                            </md-icon-button>
+                        </div>
                     </div>
                     <div class="post-content">
                         ${formatPost(comment.content || '')}
@@ -206,7 +211,7 @@
         if (!window.location.hash) return;
 
         try {
-            const target = document.querySelector(window.location.hash);
+            const target = document.querySelector(window.location.hash) || document.querySelector(window.location.hash.replace('#wallcomment-', '#comments-'));
             if (target) {
                 requestAnimationFrame(() => {
                     target.scrollIntoView({ behavior: 'smooth' });
@@ -268,6 +273,10 @@
     .post.comment .pfp-container {
         width: 30px;
         height: 30px;
+    }
+
+    .post-options-menu {
+        margin-left: auto;
     }
 
     .comment-actions {
