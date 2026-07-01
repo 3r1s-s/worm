@@ -120,8 +120,6 @@ button {
     top: var(--titlebar-height);
 }
 
-.sidebar-logo {}
-
 .sidebar-items {
     width: 100%;
     display: flex;
@@ -193,7 +191,7 @@ button {
     display: flex;
     align-items: center;
     justify-content: flex-start;
-    gap: 0.5rem;
+    gap: 0.25rem;
     font-size: 0.85rem;
 
     user-select: none;
@@ -205,6 +203,21 @@ button {
     justify-content: flex-start;
     gap: 0.5rem;
     padding-top: 8px;
+    flex: 1;
+    position: relative;
+    overflow: hidden;
+}
+
+.ua-solid {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 0.5rem;
+
+    border-radius: 100px;
+    padding: 0.25rem;
 }
 
 .user-actions {
@@ -215,6 +228,7 @@ button {
     justify-content: flex-end;
     gap: 0.5rem;
     padding-top: 8px;
+    flex: 0;
 }
 
 .user-avatar {
@@ -452,10 +466,6 @@ button {
 .post-content li {
     font-size: 1em;
     line-height: 1.3;
-}
-
-.post-content>p:first-child {
-    /* margin-top: -4px */
 }
 
 .post-content>pre {
@@ -1031,12 +1041,6 @@ button {
 
     .back-btn {
         padding: 0.5rem;
-    }
-
-    .titlebar-title {
-        /* position: absolute;
-        left: 50%;
-        transform: translateX(-50%); */
     }
 
     .titlebar-title-label {

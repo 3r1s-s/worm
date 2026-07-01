@@ -1,5 +1,6 @@
 import { api } from "./api.js";
 import { storage } from "./storage.js";
+import { getSocket } from "./socket.js";
 
 let _pollingInterval = null;
 
@@ -41,6 +42,7 @@ export async function markAllRead() {
     updateBadge(0);
 }
 
+// old
 export function startPolling(intervalMs = 60_000) {
     fetchCount();
     clearInterval(_pollingInterval);
@@ -50,4 +52,17 @@ export function startPolling(intervalMs = 60_000) {
 export function stopPolling() {
     clearInterval(_pollingInterval);
     _pollingInterval = null;
+}
+
+export function startSocketCount() {
+    fetchCount();
+    const socket = getSocket();
+    if (socket) {
+        socket.on('updateMessageCount', (messageCount) => {
+            updateBadge(messageCount);
+        });
+    } else {
+        console.warn("Socket not initialized. Falling back to polling.");
+        startPolling();
+    }
 }

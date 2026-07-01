@@ -21,12 +21,13 @@ import { tabBar } from './components/w-tab-bar.js';
 import './components/w-titlebar.js';
 
 import { check, api, loveCache, lovePost } from './scripts/api.js';
-import { startPolling, markAllRead } from './scripts/notifications.js';
+import { startPolling, markAllRead, startSocketCount } from './scripts/notifications.js';
 import { storage } from './scripts/storage.js';
 import { haptic } from './scripts/haptics.js';
 import { contextMenu } from './scripts/context.js';
 import { initSocket } from './scripts/socket.js';
 import { activateAccount, getAccounts, isActiveAccount } from './scripts/accounts.js';
+import { setFollowButtonState } from './scripts/utils.js';
 
 export const splash = document.querySelector('.splash');
 
@@ -49,6 +50,8 @@ router.setNotFound(() => loadPage("404"));
 
 router.navigate(router.location(), false);
 
+const domain = `https://worm.eris.cafe`;
+
 function init() {
     splash.innerHTML = `<div class="splash-logo"><md-icon name="logo" width="128" height="128"></md-icon></div>`
 
@@ -60,9 +63,11 @@ function init() {
     tabBar.mounted(document.getElementById('mobile-tab-bar'));
 
     applyTheme();
-    startPolling();
 
-    if (storage.get('session')) initSocket();
+    if (storage.get('session')) {
+        initSocket();
+        startSocketCount();
+    }
 
     check().then(res => {
         if (res.ok) {
@@ -217,13 +222,6 @@ document.addEventListener('click', async e => {
     }
 });
 
-function setFollowButtonState(button, following) {
-    const text = button.querySelector('.follow-text');
-    button.dataset.action = following ? 'unfollow' : 'follow';
-    button.classList.toggle('following', following);
-    if (text) text.innerText = following ? 'Following' : 'Follow';
-}
-
 document.addEventListener('click', e => {
     const post = e.target.closest('.post.unfocused[id]');
 
@@ -282,7 +280,7 @@ contextMenu.register('post-context', (e, el) => {
             label: 'Copy link',
             icon: "copy",
             action: () => {
-                const url = `https://wasteof.eris.cafe/posts/${id}`;
+                const url = `${domain}/posts/${id}`;
                 navigator.clipboard.writeText(url);
 
                 toast.show({ text: 'Link copied' });
@@ -385,7 +383,7 @@ contextMenu.register('comment-context', (e, el) => {
             action: () => {
                 const id = el.dataset.id;
                 const postid = el.dataset.post;
-                const url = `https://wasteof.eris.cafe/posts/${postid}`;
+                const url = `${domain}/posts/${postid}`;
                 navigator.clipboard.writeText(url);
 
                 toast.show({ text: 'Link copied' });
@@ -397,7 +395,7 @@ contextMenu.register('comment-context', (e, el) => {
             action: () => {
                 const id = el.dataset.id;
                 const postid = el.dataset.post;
-                const url = `https://wasteof.eris.cafe/posts/${postid}`;
+                const url = `${domain}/posts/${postid}`;
                 try {
                     navigator.share({
                         title: 'Comment',
@@ -444,7 +442,7 @@ contextMenu.register('wall-comment-context', (e, el) => {
             label: 'Copy link',
             icon: "copy",
             action: () => {
-                const url = `https://wasteof.eris.cafe/@${wall}/wall`;
+                const url = `${domain}/@${wall}/wall`;
                 navigator.clipboard.writeText(url);
 
                 toast.show({ text: 'Link copied' });
@@ -454,7 +452,7 @@ contextMenu.register('wall-comment-context', (e, el) => {
             label: 'Share',
             icon: "share",
             action: () => {
-                const url = `https://wasteof.eris.cafe/@${wall}/wall`;
+                const url = `${domain}/@${wall}/wall`;
                 navigator.share({
                     title: 'Wall comment',
                     url: url
@@ -519,7 +517,7 @@ contextMenu.register('profile-context', (e, el) => {
             label: 'Copy link',
             icon: "copy",
             action: () => {
-                const url = `https://wasteof.eris.cafe/@${username}`;
+                const url = `${domain}/@${username}`;
                 navigator.clipboard.writeText(url);
 
                 toast.show({ text: 'Link copied' });
@@ -529,7 +527,7 @@ contextMenu.register('profile-context', (e, el) => {
             label: 'Share',
             icon: "share",
             action: () => {
-                const url = `https://wasteof.eris.cafe/@${username}`;
+                const url = `${domain}/@${username}`;
                 try {
                     navigator.share({
                         title: `@${username}`,

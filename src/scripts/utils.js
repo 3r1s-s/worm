@@ -75,3 +75,10 @@ export function toTop() {
         top: 0,
     });
 }
+
+export function setFollowButtonState(button, following) {
+    const text = button.querySelector('.follow-text');
+    button.dataset.action = following ? 'unfollow' : 'follow';
+    button.classList.toggle('following', following);
+    if (text) text.innerText = following ? 'Following' : 'Follow';
+}

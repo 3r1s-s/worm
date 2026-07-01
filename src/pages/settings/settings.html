@@ -445,7 +445,7 @@
         margin-top: 10px;
     }
 
-    textarea {
+    textarea.bio {
         background-color: var(--md-sys-color-surface-container);
         color: var(--md-sys-color-on-surface);
         border-radius: 8px;
@@ -461,7 +461,7 @@
         outline: none;
     }
 
-    textarea:focus {
+    textarea.bio:focus {
         background-color: var(--md-sys-color-surface-container-high);
     }
 
@@ -547,7 +547,8 @@
         <div class="profile-column">
             <span>Banner</span>
             <div class="banner-section button" data-settings-action="change-banner">
-                <div class="banner" style="--image: url('https://api.wasteof.money/users/{username}/banner');"></div>
+                <div class="banner"
+                    style="--image: url('https://api.wasteof.money/users/{username}/banner?optimized');"></div>
                 <md-ripple></md-ripple>
                 <span class="edit"><span class="edit-icon"><md-icon name="edit" width="20px"></md-icon></span></span>
             </div>

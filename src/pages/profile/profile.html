@@ -98,22 +98,23 @@
             return;
         }
 
-        if (!storage.get('session')) {
+        const currentUser = storage.get('user');
+        if (!storage.get('session') || !currentUser) {
             setFollowButton(false);
             return;
         }
 
         try {
-            const data = await api(`/users/${encodeURIComponent(user.name)}/followers`);
-            const followers = listItems(data, ['users', 'followers', 'results']);
+            const data = await api(`/users/${encodeURIComponent(user.name)}/followers/${encodeURIComponent(currentUser)}`);
+
             const followButton = document.querySelector('.follow-button');
             if (!followButton || followButton.dataset.id !== user.name) return;
-            setFollowButton(findUserInList(followers, storage.get('user')));
+
+            setFollowButton(true);
         } catch {
             setFollowButton(false);
         }
     }
-
     async function renderPosts(feedPosts, reset = false) {
         if (reset && feedPosts.pinned && feedPosts.pinned.length > 0) {
             const pContainer = document.getElementById('pinned-container');
@@ -325,6 +326,7 @@
 
     #bio {
         line-height: 1.2;
+        word-wrap: anywhere;
     }
 
     .profile-info.bottom {

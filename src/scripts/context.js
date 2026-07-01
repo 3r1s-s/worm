@@ -151,7 +151,7 @@ export class ContextMenu {
                 const icon = document.createElement('md-icon');
                 icon.setAttribute('name', value.icon);
                 icon.setAttribute('width', '20');
-
+                icon.setAttribute('height', '20');
                 icon.classList.add('context-icon');
                 item.appendChild(icon);
             }

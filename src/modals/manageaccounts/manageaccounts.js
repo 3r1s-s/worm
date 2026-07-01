@@ -95,6 +95,7 @@ export default function manageAccountsModal(params, closeThisModal, modalWrapper
             const removeIcon = document.createElement('md-icon');
             removeIcon.setAttribute('name', 'delete');
             removeBtn.appendChild(removeIcon);
+            removeBtn.setAttribute('variant', 'filled');
             removeBtn.addEventListener('click', () => confirmRemove(account.username));
 
             row.append(avatar, info, switchBtn, removeBtn);
