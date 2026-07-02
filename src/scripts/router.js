@@ -159,7 +159,7 @@ export async function loadPage(pageName, params = {}) {
     }
 
     try {
-        const path = `/src/pages/${pageName}/${pageName}.html`;
+        const path = `/src/pages/${pageName}/${pageName}.sfc`;
 
         await loadSFC(path, container, params);
 

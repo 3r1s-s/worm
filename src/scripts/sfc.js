@@ -1,33 +1,9 @@
-import { sanitize } from "./utils.js";
-
 const _mountedStyles = new Map();
 
-function parse(raw) {
-    const scriptRegex = /<script(?![^>]*\bsrc\b)[^>]*>([\s\S]*?)<\/script>/i;
-    const styleRegex = /<style[^>]*>([\s\S]*?)<\/style>/i;
-    const titleRegex = /<title[^>]*>([\s\S]*?)<\/title>/i;
-
-    const scriptMatch = raw.match(scriptRegex);
-    const styleMatch = raw.match(styleRegex);
-    const titleMatch = raw.match(titleRegex);
-
-    const template = raw
-        .replace(/<script[^>]*>[\s\S]*?<\/script>/ig, '')
-        .replace(/<style[^>]*>[\s\S]*?<\/style>/ig, '')
-        .trim();
-
-    return {
-        script: scriptMatch?.[1]?.trim() ?? null,
-        style: styleMatch?.[1]?.trim() ?? null,
-        title: titleMatch?.[1]?.trim() ?? null,
-        template,
-    };
-}
+const sfcFiles = import.meta.glob('/src/pages/**/*.sfc');
 
 function interpolate(template, ctx) {
     return template.replace(/\{(\w+)\}/g, (_, key) =>
-        // removing sanitize to see if it make my life easier
-        // key in ctx ? sanitize(String(ctx[key])) : `{${key}}`
         key in ctx ? String(ctx[key]) : `{${key}}`
     );
 }
@@ -61,32 +37,20 @@ export async function loadSFC(url, container, params = {}) {
     let sfc = _sfcCache.get(url);
 
     if (!sfc) {
-        const res = await fetch(url);
-        if (!res.ok) throw new Error('404');
+        const loadModule = sfcFiles[url];
 
-        const raw = await res.text();
-        if (raw.trim().toLowerCase().startsWith('<!doctype')) throw new Error('404');
-
-        const { script, style, title, template } = parse(raw);
-        let scriptModule = null;
-
-        if (script) {
-            const processedScript = script.replace(
-                /from\s+(['"])(\/src\/[\s\S]*?)\1/g,
-                (match, quote, path) => `from ${quote}${location.origin}${path}${quote}`
-            );
-
-            const blob = new Blob([processedScript], { type: 'text/javascript' });
-            const blobUrl = URL.createObjectURL(blob);
-
-            try {
-                scriptModule = await import(/* @vite-ignore */ blobUrl);
-            } finally {
-                URL.revokeObjectURL(blobUrl);
-            }
+        if (!loadModule) {
+            throw new Error(`Unknown SFC: ${url}`);
         }
 
-        sfc = { scriptModule, style, title, template };
+        const module = await loadModule();
+
+        sfc = {
+            scriptModule: module,
+            style: module.style ?? null,
+            title: module.title ?? null,
+            template: module.template ?? '',
+        };
         _sfcCache.set(url, sfc);
     }
 

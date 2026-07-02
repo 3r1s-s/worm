@@ -1,5 +1,13 @@
 // close lower modals when another opens does not appear to work
 
+const modalHtml = import.meta.glob('/src/modals/*/*.html', {
+    query: '?raw',
+    import: 'default',
+    eager: true
+});
+
+const modalScripts = import.meta.glob('/src/modals/*/*.js');
+
 export const modals = (() => {
     let stack = [];
 
@@ -61,10 +69,17 @@ export const modals = (() => {
         });
 
         try {
-            const [html, module] = await Promise.all([
-                fetch(`/src/modals/${modalName}/${modalName}.html`).then(res => res.text()),
-                import(`../modals/${modalName}/${modalName}.js`).catch(() => ({ default: null }))
-            ]);
+            const html = modalHtml[`/src/modals/${modalName}/${modalName}.html`];
+
+            if (!html) {
+                throw new Error(`Modal "${modalName}" has no HTML.`);
+            }
+
+            const loader = modalScripts[`/src/modals/${modalName}/${modalName}.js`];
+
+            const module = loader
+                ? await loader()
+                : { default: null };
 
             modalWrapper.innerHTML = html;
             modalOuter.appendChild(modalWrapper);
