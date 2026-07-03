@@ -19,6 +19,10 @@
         const tinting = storage.settings.get('appearance-tinting');
         ctx.tintingSelected = (tinting === true || tinting === 'true') ? 'selected' : '';
 
+        const autoRead = storage.settings.get('autoread');
+        ctx.autoReadSelected =
+            (autoRead === true || autoRead === 'true') ? 'selected' : '';
+
         const savedTheme = storage.get('theme') || 'system';
         ctx.darkSelected = savedTheme === 'dark' ? 'selected' : '';
         ctx.systemSelected = savedTheme === 'system' ? 'selected' : '';
