@@ -295,7 +295,7 @@
         background-color: var(--md-sys-color-primary);
         color: var(--md-sys-color-on-primary);
         outline: none;
-        font-weight: 700;
+        font-weight: 600;
         cursor: pointer;
         transition: background 0.2s var(--transition-function);
     }
@@ -379,7 +379,7 @@
             <img src="https://api.wasteof.money/users/{username}/banner?optimized=true" class="profile-banner">
         </div>
         <div class="profile-info">
-            <div class="profile-section">
+            <div class="profile-section" style="width: 128px;">
                 <div class="profile-avatar" id="avatar">
                     <img src="https://api.wasteof.money/users/{username}/picture">
                 </div>
