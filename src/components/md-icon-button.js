@@ -47,6 +47,18 @@ class MdButton extends HTMLElement {
                     --button-ripple: var(--md-sys-color-on-surface);
                 }
 
+                .transparent {
+                    --button-bg: transparent;
+                    --button-bg-selected: transparent;
+                    --button-border: transparent;
+                    --button-border-selected: transparent;
+                    --button-text: var(--md-sys-color-on-surface, #DBC9FF);
+                    --button-text-selected: var(--md-sys-color-on-surface, #DBC9FF);
+                    --button-accent: var(--md-sys-color-surface, #DBC9FF);
+
+                    --button-ripple: var(--md-sys-color-on-surface);
+                }
+
                 .outline {
                     --button-bg: transparent;
                     --button-bg-selected: var(--md-sys-color-primary-container, #45326F);
@@ -209,6 +221,7 @@ class MdButton extends HTMLElement {
         this.btn.classList.toggle("outline", variant === "outline");
         this.btn.classList.toggle("tonal", variant === "tonal");
         this.btn.classList.toggle("text", variant === "text");
+        this.btn.classList.toggle("transparent", variant === "transparent");
         this.btn.classList.toggle("elevated", variant === "elevated");
 
         this.btn.dataset.selected = this.selected ? "true" : "false";

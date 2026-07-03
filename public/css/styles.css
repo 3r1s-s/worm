@@ -1481,10 +1481,14 @@ button {
 
 @media (max-width: 600px) {
     #toast-container {
-        bottom: calc(env(safe-area-inset-bottom) + 16px);
+        bottom: calc(env(safe-area-inset-bottom) + var(--tab-bar-height) + 16px);
         right: 0;
         left: 0;
         align-items: center;
+    }
+
+    #toast-container .md-toast {
+        width: calc(100% - 32px);
     }
 }
 
