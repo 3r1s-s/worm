@@ -85,7 +85,7 @@ button {
 
 #main {
     height: 100%;
-    padding-top: env(safe-area-inset-top);
+    /* padding-top: env(safe-area-inset-top); */
     /* padding-left: var(--sidebar-width); */
     box-sizing: border-box;
     margin: 0 auto;
@@ -1023,7 +1023,7 @@ button {
 
     .content {
         box-sizing: border-box;
-        padding: calc(env(safe-area-inset-top) + var(--titlebar-height)) 0 calc(var(--tab-bar-height) + env(safe-area-inset-bottom) + 2px) 0;
+        padding: calc(env(safe-area-inset-top) + var(--titlebar-height)) 0 calc(var(--tab-bar-height) + env(safe-area-inset-bottom)) 0;
 
         width: 100%;
         max-width: 100%;
@@ -1038,9 +1038,10 @@ button {
         top: 0;
         left: 0;
         width: 100%;
-        height: var(--titlebar-height);
+        height: calc(var(--titlebar-height) + env(safe-area-inset-top));
         transform: unset;
         padding: 0 0.5rem;
+        padding-top: env(safe-area-inset-top);
     }
 
     .titlebar.transparent {
@@ -1189,7 +1190,8 @@ button {
         border-bottom: 1px solid var(--md-sys-color-surface-container-highest);
     }
 
-    .post.repost {
+    .post.repost,
+    .post.load-more {
         border-bottom: none;
     }
 
