@@ -1175,7 +1175,6 @@ button {
         border-bottom: 1px solid var(--md-sys-color-surface-container-highest);
     }
 
-    .post:last-child,
     .post.repost {
         border-bottom: none;
     }
