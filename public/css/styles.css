@@ -1146,6 +1146,11 @@ button {
         z-index: -1;
     }
 
+    .tab-item:active .tab-icon-wrapper::before {
+        transform: scaleX(1);
+        background-color: var(--md-sys-color-surface-container-highest);
+    }
+
     .tab-item.active .tab-icon-wrapper::before {
         transform: scaleX(1);
         background-color: var(--md-sys-color-secondary-container);

@@ -48,7 +48,6 @@ export const tabBar = {
                         </div>
                     </div>
                     <span class="tab-item-title">Home</span>
-                    <md-ripple></md-ripple>
                 </button>
 
                 <button class="tab-item" data-route="/explore">
@@ -58,7 +57,6 @@ export const tabBar = {
                         </div>
                     </div>
                     <span class="tab-item-title">Explore</span>
-                    <md-ripple></md-ripple>
                 </button>
 
                 <button class="tab-item" data-route="/notifications">
@@ -69,7 +67,6 @@ export const tabBar = {
                         </div>
                     </div>
                     <span class="tab-item-title">Notifications</span>
-                    <md-ripple></md-ripple>
                 </button>
 
                 <button class="tab-item" data-route="/@${this.state.username}">
@@ -79,7 +76,6 @@ export const tabBar = {
                         </div>
                     </div>
                     <span class="tab-item-title">Profile</span>
-                    <md-ripple></md-ripple>
                 </button>
             </div>
         </div>
