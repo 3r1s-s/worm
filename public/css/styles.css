@@ -1067,7 +1067,6 @@ button {
 
     .mobile-tab-bar {
         width: 100%;
-        padding-bottom: env(safe-area-inset-bottom);
     }
 
     .mobile-tab-bar .tab-items {
@@ -1172,6 +1171,13 @@ button {
     .post {
         background: var(--md-sys-color-surface);
         padding: 0.75rem 1rem;
+
+        border-bottom: 1px solid var(--md-sys-color-surface-container-highest);
+    }
+
+    .post:last-child,
+    .post.repost {
+        border-bottom: none;
     }
 
     .post.repost {

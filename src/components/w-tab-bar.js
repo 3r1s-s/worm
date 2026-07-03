@@ -15,7 +15,7 @@ export const tabBar = {
             this.state.avatar = `https://api.wasteof.money/users/${currentUser}/picture`;
         } else {
             this.state.username = 'Guest';
-            this.state.avatar = '/default-avatar.png';
+            this.state.avatar = 'https://api.wasteof.money/users/undefined/picture';
         }
     },
 
