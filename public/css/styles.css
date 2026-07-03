@@ -1,4 +1,13 @@
 :root {
+    -webkit-touch-callout: none;
+    -webkit-user-callout: none;
+    -webkit-user-drag: none;
+    -webkit-user-modify: none;
+    -webkit-highlight: none;
+    -webkit-tap-highlight-color: transparent;
+}
+
+:root {
     --sidebar-width: 230px;
 
     --content-width: 640px;
