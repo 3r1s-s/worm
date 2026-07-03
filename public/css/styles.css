@@ -1070,7 +1070,7 @@ button {
         height: var(--tab-bar-height);
         padding-bottom: env(safe-area-inset-bottom);
         background-color: var(--md-sys-color-surface-container);
-        z-index: 9999;
+        z-index: 1000;
 
         --md-sys-ripple-hover-color: transparent;
     }
@@ -1191,7 +1191,7 @@ button {
     }
 
     .post.repost,
-    .post.load-more {
+    .post.load-more-post {
         border-bottom: none;
     }
 

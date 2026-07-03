@@ -163,6 +163,7 @@ class MdButton extends HTMLElement {
                     display: flex;
                     align-items: center;
                     justify-content: center;
+                    color: var(--button-text);
                 }
             </style>
 

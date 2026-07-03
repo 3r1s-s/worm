@@ -289,7 +289,7 @@
         min-width: 100px;
         width: max-content;
         border-radius: 100px;
-        padding: 12px 32px;
+        padding: 12px 24px;
         box-sizing: border-box;
         font-size: 0.9em;
         background-color: var(--md-sys-color-primary);
@@ -391,8 +391,8 @@
                 </div>
             </div>
             <div class="profile-section" style="margin-top: calc(10% + 5px);display: none;" id="profile-buttons">
-                <md-icon-button id="profile-more" data-dropdown="profile-context" data-id="{username}"
-                    style="margin-right: 2px;">
+                <md-icon-button id="profile-more" data-dropdown="profile-context" data-id="{username}" variant="text"
+                    style="margin-right: 2px;--button-text: var(--md-sys-color-on-surface) !important;">
                     <md-icon name="more_vert"></md-icon>
                 </md-icon-button>
                 <md-icon-button id="profile-wall" data-action="profile-wall" data-id="{username}" variant="elevated"

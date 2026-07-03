@@ -67,6 +67,19 @@ function init() {
     if (storage.get('session')) {
         initSocket();
         startSocketCount();
+    } else {
+        if (window.location.pathname !== '/login') {
+            modals.open('alert', {
+                title: 'Welcome to Worm!',
+                message: 'Log in to connect with friends and share your thoughts.',
+                okLabel: 'Log In',
+                cancel: 'Later!',
+                onConfirm: () => {
+                    const currentPath = window.location.pathname + window.location.search + window.location.hash;
+                    router.navigate(`/login?redirect=${encodeURIComponent(currentPath)}`);
+                }
+            });
+        }
     }
 
     check().then(res => {
