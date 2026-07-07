@@ -38,6 +38,8 @@ export async function onRequest(context) {
     const url = new URL(request.url);
     const pathParts = url.pathname.split('/');
 
+    //check for /@user
+
     if (pathParts[1] === 'posts' && pathParts[2]) {
         const postId = pathParts[2];
 
@@ -58,6 +60,31 @@ export async function onRequest(context) {
         html = setMeta(html, "og:image", `https://api.wasteof.money/users/${postData.poster.name}/picture`);
         html = setMeta(html, "og:type", "article");
         html = setMeta(html, "og:url", `https://worm.eris.cafe/post/${postData._id}`);
+
+        return new Response(html, {
+            headers: { 'Content-Type': 'text/html' }
+        });
+    }
+
+    // Handle profile URLs like /@username
+    if (pathParts[1] && pathParts[1].startsWith('@')) {
+        const username = pathParts[1].slice(1);
+
+        const response = await fetch(`https://api.wasteof.money/users/${username}`);
+        const userData = await response.json();
+
+        const res = await next();
+        let html = await res.text();
+        // bios arent html
+        const description = `${userData.bio}\n\n${userData.stats.followers} Followers | ${userData.stats.following} Following`;
+
+        console.log(description);
+
+        html = setMeta(html, "og:title", `worm.eris.cafe - @${userData.name}`);
+        html = setMeta(html, "og:description", description);
+        html = setMeta(html, "og:image", `https://api.wasteof.money/users/${userData.name}/picture`);
+        html = setMeta(html, "og:type", "profile");
+        html = setMeta(html, "og:url", `https://worm.eris.cafe/users/${userData.name}`);
 
         return new Response(html, {
             headers: { 'Content-Type': 'text/html' }
