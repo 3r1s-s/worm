@@ -8,7 +8,8 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "clean": "rm -rf dist"
+    "clean": "rm -rf dist",
+    "pages:dev": "npx wrangler pages dev dist --port 8000 --compatibility-date 2026-07-07"
   },
   "keywords": [
     "social",
@@ -19,5 +20,8 @@
   "dependencies": {
     "socket.io-client": "^4.8.3",
     "vite": "^8.0.16"
+  },
+  "devDependencies": {
+    "wrangler": "^4.107.0"
   }
 }

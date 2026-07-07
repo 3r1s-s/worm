@@ -184,6 +184,18 @@
             </div>
             <md-ripple></md-ripple>
         </a>
+        <a class="settings-item" href="https://github.com/cloudflare/wrangler" target="_blank"
+            rel="noopener noreferrer">
+            <div class="settings-item-leading">
+                <div class="settings-info">
+                    <span class="settings-item-title">wrangler</span>
+                </div>
+            </div>
+            <div class="settings-action">
+                <md-icon name="chevron"></md-icon>
+            </div>
+            <md-ripple></md-ripple>
+        </a>
     </div>
 
     <div class="settings-group">
