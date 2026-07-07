@@ -15,6 +15,12 @@
     --tab-bar-height: 64px;
 }
 
+html {
+    scrollbar-gutter: stable both-edges;
+    width: 100vw;
+    overflow-x: hidden;
+}
+
 body {
     margin: 0;
     padding: 0;
@@ -674,8 +680,8 @@ button {
 
     position: fixed;
     top: 0;
-    left: 50%;
-    transform: translateX(-50%);
+    /* left: 50%;
+    transform: translateX(-50%); */
     width: var(--content-width);
     height: var(--titlebar-height);
     z-index: 1000;
