@@ -48,7 +48,7 @@ export async function onRequest(context) {
         let html = await res.text();
 
         const description = escapeHtml(
-            `${cleanContent(postData.content).substring(0, 100)}\n${postData.loves} Loves | ${postData.comments} Comments`
+            `${cleanContent(postData.content).substring(0, 100)}\n\n${postData.loves} Loves | ${postData.comments} Comments`
         );
 
         console.log(description);
