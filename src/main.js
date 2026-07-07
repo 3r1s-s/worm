@@ -91,15 +91,26 @@ function init() {
         }
     }).catch(err => { });
 
-    window.addEventListener('error', (event) => {
-        const isChunkLoadFailed = /Loading chunk [\d]+ failed/.test(event.message) ||
-            /Failed to fetch dynamically imported module/.test(event.message);
+    window.addEventListener("error", handleChunkError, true);
+    window.addEventListener("unhandledrejection", handleChunkError);
 
-        if (isChunkLoadFailed) {
-            console.warn("Detected stale chunk. Refreshing...");
-            window.location.reload();
+    function handleChunkError(event) {
+        const message = String(
+            event.message ??
+            event.error?.message ??
+            event.reason?.message ??
+            event.reason ??
+            ""
+        );
+
+        if (
+            /Loading chunk .* failed/i.test(message) ||
+            message.includes("dynamically imported module") ||
+            message.includes("module script")
+        ) {
+            location.reload();
         }
-    }, true);
+    }
 }
 
 document.addEventListener('click', async e => {
