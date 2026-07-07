@@ -392,7 +392,7 @@
             </div>
             <div class="profile-section" style="margin-top: calc(10% + 5px);display: none;" id="profile-buttons">
                 <md-icon-button id="profile-more" data-dropdown="profile-context" data-id="{username}"
-                    variant="transparent" style="margin-right: px;">
+                    variant="transparent" style="margin-right: 2px;">
                     <md-icon name="more_vert"></md-icon>
                 </md-icon-button>
                 <md-icon-button id="profile-wall" data-action="profile-wall" data-id="{username}" variant="elevated"
