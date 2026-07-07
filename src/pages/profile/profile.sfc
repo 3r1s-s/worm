@@ -105,16 +105,19 @@
         }
 
         try {
-            const data = await api(`/users/${encodeURIComponent(user.name)}/followers/${encodeURIComponent(currentUser)}`);
+            const isFollowing = await api(
+                `/users/${encodeURIComponent(user.name)}/followers/${encodeURIComponent(currentUser)}`
+            );
 
             const followButton = document.querySelector('.follow-button');
             if (!followButton || followButton.dataset.id !== user.name) return;
 
-            setFollowButton(true);
-        } catch {
-            setFollowButton(false);
+            setFollowButton(isFollowing);
+        } catch (err) {
+            console.error("Failed to check follow state:", err);
         }
     }
+
     async function renderPosts(feedPosts, reset = false) {
         if (reset && feedPosts.pinned && feedPosts.pinned.length > 0) {
             const pContainer = document.getElementById('pinned-container');
