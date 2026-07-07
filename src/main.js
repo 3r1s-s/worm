@@ -71,7 +71,7 @@ function init() {
         if (window.location.pathname !== '/login') {
             modals.open('alert', {
                 title: 'Welcome to Worm!',
-                message: 'Log in to connect with friends and share your thoughts.',
+                message: 'Log in to join the wasting of money.',
                 okLabel: 'Log In',
                 cancel: 'Later!',
                 onConfirm: () => {
