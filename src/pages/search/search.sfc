@@ -159,10 +159,11 @@
         outline: none;
         border: none;
         background: transparent;
-        caret-color: var(--md-sys-color-on-surface-container-highest);
-        color: var(--md-sys-color-on-surface-container);
+        caret-color: var(--md-sys-color-on-surface);
+        color: var(--md-sys-color-on-surface);
         height: 100%;
         flex-grow: 1;
+        font-family: inherit;
     }
 
     .tabs {
