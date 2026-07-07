@@ -90,6 +90,16 @@ function init() {
             }, 200);
         }
     }).catch(err => { });
+
+    window.addEventListener('error', (event) => {
+        const isChunkLoadFailed = /Loading chunk [\d]+ failed/.test(event.message) ||
+            /Failed to fetch dynamically imported module/.test(event.message);
+
+        if (isChunkLoadFailed) {
+            console.warn("Detected stale chunk. Refreshing...");
+            window.location.reload();
+        }
+    }, true);
 }
 
 document.addEventListener('click', async e => {
