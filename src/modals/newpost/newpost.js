@@ -5,6 +5,9 @@ import { modals } from "/src/components/md-modals.js";
 import { toast } from "/src/components/md-toast.js";
 import { router } from "/src/scripts/router.js";
 import { PostCard } from "/src/components/w-post.js";
+import { pickImageFile, uploadToImgBB } from "/src/scripts/image.js";
+
+import parse from "/src/scripts/markdown.js";
 
 export default function newpostModal(params, closeThisModal, modalWrapper) {
     const root = modalWrapper || document;
@@ -29,8 +32,8 @@ export default function newpostModal(params, closeThisModal, modalWrapper) {
             : isWall
                 ? `Write on @${params.wallUsername}'s wall...`
                 : isRepost
-                ? 'What do you think about this post?'
-                : "What's happening?";
+                    ? 'What do you think about this post?'
+                    : "What's happening?";
         input.addEventListener('input', () => {
             input.style.height = '24px';
             input.style.height = `${input.scrollHeight}px`;
@@ -116,6 +119,31 @@ export default function newpostModal(params, closeThisModal, modalWrapper) {
                 images.push(url);
                 renderAttachments();
             },
+            ...(storage.get('ibb-api-key') && {
+                specialLabel: 'Upload Image',
+                onSpecial: () => {
+                    modals.open('working', {
+                        label: 'Uploading...',
+                        dismissible: false,
+                        onDismiss: () => { },
+                    });
+
+                    pickImageFile().then((file) => {
+                        if (!file) {
+                            console.log('aaa');
+                            modals.closeLast();
+                            return;
+                        };
+                        uploadToImgBB(file, storage.get('ibb-api-key')).then((url) => {
+                            images.push(url);
+                            renderAttachments();
+                            modals.closeLast();
+                        });
+                    }).catch(() => {
+                        modals.closeLast();
+                    });
+                }
+            })
         });
     });
 
@@ -129,7 +157,21 @@ export default function newpostModal(params, closeThisModal, modalWrapper) {
         }
 
         const imgHtml = images.map(url => `<img src="${url}">`).join('');
-        const html = content ? `<p>${sanitize(content)}</p>${imgHtml}` : imgHtml;
+
+        let html = sanitize(content);
+        if (storage.settings.get('enable-markdown')) {
+            html = parse(html);
+        }
+        if (html) {
+            // md does that automatially
+            if (!storage.settings.get('enable-markdown')) {
+                // posts without the <p> tag look weird so we add one
+                html = `<p>${html}</p>`;
+            }
+            html += imgHtml;
+        } else {
+            html = imgHtml;
+        }
 
         submitBtn.disabled = true;
         await modals.open('working', {

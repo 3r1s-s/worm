@@ -96,7 +96,7 @@ export class ContextMenu {
             })
             : Object.entries(menuData);
 
-        const hasCheckboxes = entries.some(([_, value]) =>
+        const hasCheckboxes = entries.some(([value]) =>
             typeof value === 'object' && value !== null && 'checked' in value
         );
 

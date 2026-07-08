@@ -1,4 +1,3 @@
-import { api } from '/src/scripts/api.js';
 import { storage } from '/src/scripts/storage.js';
 import { toast } from '/src/components/md-toast.js';
 import { start, showImage, startCropping, getCroppedImageSrc } from '/src/scripts/cropper.js';

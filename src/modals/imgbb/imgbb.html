@@ -1,0 +1,175 @@
+<style>
+    .ibb-modal {
+        width: calc(100vw - 32px);
+        max-width: 420px;
+        max-height: calc(100vh - 32px);
+    }
+
+    .ibb-body {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        min-height: 120px;
+    }
+
+    .ibb-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+    }
+
+    /* list view */
+
+    .ibb-key-row {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 12px;
+        border-radius: 12px;
+        background: var(--md-sys-color-surface-container-high);
+    }
+
+    .ibb-key-info {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+    }
+
+    .ibb-key-label {
+        font-size: 0.75rem;
+        font-weight: 500;
+        color: var(--md-sys-color-on-surface-variant);
+    }
+
+    .ibb-key-value {
+        font-family: monospace;
+        font-size: 0.9rem;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .ibb-empty {
+        color: var(--md-sys-color-outline);
+        font-size: 0.9rem;
+        text-align: center;
+        padding: 16px 0;
+    }
+
+    .ibb-link {
+        font-size: 0.8rem;
+        color: var(--md-sys-color-primary);
+        text-decoration: none;
+    }
+
+    .ibb-link:hover {
+        text-decoration: underline;
+    }
+
+    /* add view */
+
+    .ibb-add-form {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .ibb-add-hint {
+        font-size: 0.85rem;
+        color: var(--md-sys-color-on-surface-variant);
+        line-height: 1.4;
+        margin: 0;
+    }
+
+    .ibb-add-hint a {
+        color: var(--md-sys-color-primary);
+    }
+
+    .ibb-input {
+        padding: 0 12px;
+        border-radius: 8px;
+        width: 100%;
+        box-sizing: border-box;
+        font-size: 1rem;
+        font-family: inherit;
+        height: 48px;
+        background: var(--md-sys-color-surface-container-lowest);
+        outline: none;
+        border: 1px solid var(--md-sys-color-outline);
+        caret-color: var(--md-sys-color-primary);
+        color: var(--md-sys-color-on-surface);
+    }
+
+    .ibb-input:focus {
+        border: 2px solid var(--md-sys-color-primary);
+    }
+
+    .ibb-disclaimer {
+        font-size: 0.75rem;
+        color: var(--md-sys-color-outline);
+        line-height: 1.4;
+        margin: 0;
+
+        user-select: none;
+        -webkit-user-select: none;
+    }
+
+    .ibb-error {
+        color: var(--md-sys-color-error);
+        font-size: 0.85rem;
+        min-height: 1.3em;
+    }
+</style>
+
+<div class="modal ibb-modal">
+    <div class="modal-content">
+        <div class="ibb-body">
+            <div class="ibb-header">
+                <span class="modal-title" id="ibb-title">Manage ImgBB</span>
+                <md-icon-button id="ibb-close">
+                    <md-icon name="close"></md-icon>
+                </md-icon-button>
+            </div>
+
+            <!-- list view -->
+            <div id="ibb-list-view">
+                <div id="ibb-key-row" class="ibb-key-row" style="display:none">
+                    <div class="ibb-key-info">
+                        <span class="ibb-key-label">API Key</span>
+                        <span class="ibb-key-value" id="ibb-key-display"></span>
+                    </div>
+                    <md-icon-button id="ibb-remove-key" variant="filled">
+                        <md-icon name="delete"></md-icon>
+                    </md-icon-button>
+                </div>
+                <div id="ibb-empty" class="ibb-empty" style="display:none">
+                    No API key saved.
+                </div>
+            </div>
+
+            <!-- add view -->
+            <form class="ibb-add-form" id="ibb-add-view" style="display:none">
+                <p class="ibb-add-hint">
+                    Get a free API key at <a class="ibb-link" href="https://api.imgbb.com/" target="_blank"
+                        rel="noopener">api.imgbb.com</a>, then paste it below.
+                </p>
+                <input class="ibb-input" id="ibb-key-input" type="text" placeholder="API key" autocomplete="off"
+                    spellcheck="false">
+                <div class="ibb-error" id="ibb-error"></div>
+                <p class="ibb-disclaimer">
+                    ImgBB is a third-party service. Images you upload are subject to their <a class="ibb-link"
+                        href="https://imgbb.com/tos" target="_blank" rel="noopener">terms of service</a>. Worm or
+                    wasteof.money is not affiliated with ImgBB.
+                </p>
+            </form>
+        </div>
+    </div>
+    <div class="modal-options">
+        <md-button id="ibb-back" variant="text" style="display:none">Back</md-button>
+        <md-button id="ibb-add-btn" variant="tonal">Add API Key</md-button>
+        <md-button id="ibb-save-btn" variant="filled" style="display:none">Save</md-button>
+    </div>
+</div>

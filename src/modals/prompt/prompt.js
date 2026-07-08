@@ -1,6 +1,21 @@
 export default function promptModal(params, closeThisModal, modalWrapper) {
     const root = modalWrapper;
 
+    const specialBtn = root.querySelector('#prompt-special');
+
+    if (specialBtn) {
+        if (params.specialLabel) {
+            specialBtn.textContent = params.specialLabel;
+            specialBtn.style.display = '';
+            specialBtn.onclick = () => {
+                closeThisModal();
+                params.onSpecial?.();
+            };
+        } else {
+            specialBtn.style.display = 'none';
+        }
+    }
+
     const title = root.querySelector('#prompt-title');
     if (title && params.title) title.textContent = params.title;
 
@@ -31,5 +46,5 @@ export default function promptModal(params, closeThisModal, modalWrapper) {
         if (e.key === 'Enter') { e.preventDefault(); confirm(); }
     });
 
-    return () => {};
+    return () => { };
 }

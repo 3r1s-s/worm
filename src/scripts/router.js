@@ -43,13 +43,14 @@ export const router = globalThis.__wormRouter ??= (() => {
     function navigate(path, push = true) {
         const url = new URL(path, window.location.href);
         const pathname = url.pathname;
-        const fullPath = pathname + url.search + url.hash;
+        const fullPath = pathname + url.search;
 
-        if (pathname === window.location.pathname && url.hash) {
-            if (push) history.pushState({}, '', fullPath);
-            _scrollToHash(url.hash);
-            return;
-        }
+        // fix hashs later
+        // if (pathname === window.location.pathname) {
+        //     if (push) history.pushState({}, '', fullPath);
+        //     _scrollToHash(url.hash);
+        //     return;
+        // }
 
         const result = match(pathname);
 
@@ -138,7 +139,8 @@ export const router = globalThis.__wormRouter ??= (() => {
 
         if (href.startsWith('#')) {
             history.pushState({}, '', href);
-            _scrollToHash(href);
+            // does not work
+            // _scrollToHash(href);
             return;
         }
 

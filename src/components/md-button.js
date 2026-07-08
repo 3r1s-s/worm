@@ -52,7 +52,7 @@ class MdButton extends HTMLElement {
                     --button-bg-selected: var(--md-sys-color-primary-container, #45326F);
                     --button-border: var(--md-sys-color-outline, #CCC3D7);
                     --button-border-selected: var(--md-sys-color-primary-container, #45326F);
-                    --button-text: var(--md-sys-color-outline, #CCC3D7);
+                    --button-text: var(--md-sys-color-primary, #CCC3D7);
                     --button-text-selected: var(--md-sys-color-on-primary-container, #DBC9FF);
                     --button-accent: var(--md-sys-color-primary, #DBC9FF);
 
@@ -91,6 +91,18 @@ class MdButton extends HTMLElement {
                     --button-text: var(--md-sys-color-secondary, #DBC9FF);
                     --button-text-selected: var(--md-sys-color-on-secondary-container, #DBC9FF);
                     --button-accent: var(--md-sys-color-secondary, #DBC9FF);
+
+                    --button-ripple: var(--md-sys-color-on-surface);
+                }
+
+                .elevated {
+                    --button-bg: var(--md-sys-color-surface-container-highest, #E1D9EF);
+                    --button-bg-selected: var(--md-sys-color-surface-container-highest, #E1D9EF);
+                    --button-border: transparent;
+                    --button-border-selected: var(--md-sys-color-surface, #DBC9FF);
+                    --button-text: var(--md-sys-color-on-surface, #45326F);
+                    --button-text-selected: var(--md-sys-color-on-surface, #45326F);
+                    --button-accent: var(--md-sys-color-surface, #DBC9FF);
 
                     --button-ripple: var(--md-sys-color-on-surface);
                 }
@@ -191,6 +203,7 @@ class MdButton extends HTMLElement {
         this.btn.classList.toggle("outline", variant === "outline");
         this.btn.classList.toggle("tonal", variant === "tonal");
         this.btn.classList.toggle("text", variant === "text");
+        this.btn.classList.toggle("elevated", variant === "elevated");
 
         this.btn.dataset.selected = this.selected ? "true" : "false";
 

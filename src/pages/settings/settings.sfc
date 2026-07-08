@@ -23,6 +23,9 @@
         ctx.autoReadSelected =
             (autoRead === true || autoRead === 'true') ? 'selected' : '';
 
+        const enmd = storage.settings.get('enable-markdown');
+        ctx.enmd = (enmd === true || enmd === 'true') ? 'selected' : '';
+
         const savedTheme = storage.get('theme') || 'system';
         ctx.darkSelected = savedTheme === 'dark' ? 'selected' : '';
         ctx.systemSelected = savedTheme === 'system' ? 'selected' : '';
@@ -50,7 +53,7 @@
             const switchEl = e.target.closest('md-switch');
             if (switchEl) {
                 const toggle = switchEl.closest('.settings-item.toggle');
-                const settingKey = toggle?.dataset.setting || toggle?.dataset.settingsPage;
+                const settingKey = toggle?.dataset.setting || toggle?.dataset.settingsToggle;
                 if (settingKey) {
                     storage.settings.set(settingKey, switchEl.hasAttribute('selected'));
                     const savedTheme = storage.get('theme') || 'system';
@@ -136,6 +139,10 @@
 
                 if (action === 'manage-accounts') {
                     modals.open('manageaccounts');
+                }
+
+                if (action === 'manage-ibb-access') {
+                    modals.open('imgbb');
                 }
 
                 if (action === 'logout') {
@@ -521,7 +528,7 @@
     </div>
 
     <div class="settings-group">
-        <div class="settings-item toggle" data-settings-page="appearance-tinting">
+        <div class="settings-item toggle" data-settings-toggle="appearance-tinting">
             <div class="settings-item-leading">
                 <div class="settings-item-icon">
                     <md-icon name="gradient"></md-icon>
@@ -569,7 +576,7 @@
 
     <h3>Notifications</h3>
     <div class="settings-group">
-        <div class="settings-item toggle" data-settings-page="autoread">
+        <div class="settings-item toggle" data-settings-toggle="autoread">
             <div class="settings-item-leading">
                 <div class="settings-item-icon">
                     <md-icon name="notifications" width="20px"></md-icon>
@@ -581,6 +588,40 @@
             </div>
             <div class="settings-action">
                 <md-switch id="setting-auto-read" class="setting-toggle" {autoReadSelected}></md-switch>
+            </div>
+            <md-ripple></md-ripple>
+        </div>
+    </div>
+
+    <h3>Composing</h3>
+    <div class="settings-group">
+        <div class="settings-item toggle" data-settings-toggle="enable-markdown">
+            <div class="settings-item-leading">
+                <div class="settings-item-icon">
+                    <md-icon name="markdown" width="24px"></md-icon>
+                </div>
+                <div class="settings-info">
+                    <span class="settings-item-title">Enable Markdown</span>
+                    <span class="settings-item-sub">Enable Markdown syntax for composing posts.</span>
+                </div>
+            </div>
+            <div class="settings-action">
+                <md-switch id="setting-markdown" class="setting-toggle" {enmd}></md-switch>
+            </div>
+            <md-ripple></md-ripple>
+        </div>
+        <div class="settings-item" data-settings-action="manage-ibb-access">
+            <div class="settings-item-leading">
+                <div class="settings-item-icon">
+                    <md-icon name="ibb_logo" width="24px"></md-icon>
+                </div>
+                <div class="settings-info">
+                    <span class="settings-item-title">Manage ImgBB Access</span>
+                    <span class="settings-item-sub">Manage your ImgBB API key.</span>
+                </div>
+            </div>
+            <div class="settings-action">
+                <md-icon name="chevron"></md-icon>
             </div>
             <md-ripple></md-ripple>
         </div>
@@ -648,6 +689,7 @@
             <md-ripple></md-ripple>
         </div>
     </div>
+
     <div class="footer">
         <a href="https://wasteof.money/privacy" target="_blank">Privacy</a>
         <a href="https://wasteof.money/rules" target="_blank">Terms</a>

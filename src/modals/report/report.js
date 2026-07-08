@@ -1,4 +1,3 @@
-import { modals } from "../../components/md-modals.js";
 import { toast } from "../../components/md-toast.js";
 import { api } from "../../scripts/api.js";
 

@@ -199,7 +199,6 @@ function initialCropOrMoveEvent({ x, y }) {
 function startCropOrMoveEvent({ x, y }) {
 	const handle = cropping ? getHandleAt(x, y) : null;
 	const diag1 = handle?.name === 'tl' || handle?.name === 'br';
-	const diag2 = handle?.name === 'tr' || handle?.name === 'bl';
 	const resizing = drag.inProgress && drag.type === "resizeOverlay";
 
 	if (resizing) {

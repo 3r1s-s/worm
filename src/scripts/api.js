@@ -105,7 +105,6 @@ export async function logout() {
 
 export async function api(endpoint, options = {}, url = 'https://api.wasteof.money') {
     const token = storage.get('token');
-    const username = storage.get('user');
     const headers = {
         'Content-Type': 'application/json',
         ...options.headers,
@@ -131,8 +130,8 @@ export async function check() {
 
 export async function lovePost(id) {
     if (!storage.get('session')) {
-        modals.open('alert', { 
-            title: 'Sign in required', 
+        modals.open('alert', {
+            title: 'Sign in required',
             message: 'You need to be signed in to love posts.',
             okLabel: 'Log In',
             cancel: 'Cancel',

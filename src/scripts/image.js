@@ -17,3 +17,35 @@ export function uploadImage() {
         input.click();
     });
 }
+
+export function pickImageFile() {
+    return new Promise((resolve, reject) => {
+        const input = document.createElement('input');
+        input.type = 'file';
+        input.accept = 'image/*';
+
+        input.onchange = () => {
+            const file = input.files[0];
+            if (!file) return reject('No file selected');
+            resolve(file);
+        };
+
+        input.oncancel = () => {
+            reject('No file selected');
+        };
+
+        input.click();
+    });
+}
+
+export async function uploadToImgBB(file, apiKey) {
+    const form = new FormData();
+    form.append('image', file);
+    const res = await fetch(`https://api.imgbb.com/1/upload?key=${apiKey}`, {
+        method: 'POST',
+        body: form,
+    });
+    if (!res.ok) throw new Error('ImgBB upload failed');
+    const json = await res.json();
+    return json.data.url;
+}
