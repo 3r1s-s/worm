@@ -26,16 +26,24 @@ function setMeta(html, property, content) {
 export async function onRequest(context) {
     const { request, next } = context;
     const userAgent = request.headers.get("user-agent") || "";
+    const url = new URL(request.url);
+
+    // Only run on profile and post pages
+    const isProfile = /^\/@[^/]+$/.test(url.pathname);
+    const isPost = /^\/posts\/[^/]+$/.test(url.pathname);
+
+    if (!isProfile && !isPost) {
+        return next();
+    }
+
 
     const isBot = /bot|discord|twitter|linkedin|facebook|slack|telegram|curl/i.test(userAgent);
     // const isBot = true;
-    console.log("OG function hit", request.url, userAgent);
 
     if (!isBot) {
         return next();
     }
 
-    const url = new URL(request.url);
     const pathParts = url.pathname.split('/');
 
     //check for /@user
@@ -46,6 +54,7 @@ export async function onRequest(context) {
         const response = await fetch(`https://api.wasteof.money/posts/${postId}`);
         const postData = await response.json();
 
+        console.log("before next");
         const res = await next();
         let html = await res.text();
 
@@ -66,7 +75,6 @@ export async function onRequest(context) {
         });
     }
 
-    // Handle profile URLs like /@username
     if (pathParts[1] && pathParts[1].startsWith('@')) {
         const username = pathParts[1].slice(1);
 
@@ -82,9 +90,25 @@ export async function onRequest(context) {
 
         html = setMeta(html, "og:title", `worm.eris.cafe - @${userData.name}`);
         html = setMeta(html, "og:description", description);
-        html = setMeta(html, "og:image", `https://api.wasteof.money/users/${userData.name}/picture`);
+        // is /picture an svg if so do leave blank/default
+
+        const pictureResponse = await fetch(
+            `https://api.wasteof.money/users/${userData.name}/picture`,
+            { method: "HEAD" }
+        );
+
+        const type = pictureResponse.headers.get("content-type");
+
+        if (type && !type.includes("image/svg+xml")) {
+            html = setMeta(
+                html,
+                "og:image",
+                `https://api.wasteof.money/users/${userData.name}/picture`
+            );
+        }
+
         html = setMeta(html, "og:type", "profile");
-        html = setMeta(html, "og:url", `https://worm.eris.cafe/users/${userData.name}`);
+        html = setMeta(html, "og:url", `https://worm.eris.cafe/@${userData.name}`);
 
         return new Response(html, {
             headers: { 'Content-Type': 'text/html' }
