@@ -1,5 +1,4 @@
 import { storage } from "../scripts/storage.js";
-import { modals } from "./md-modals.js";
 
 export const sidebar = {
     state: {

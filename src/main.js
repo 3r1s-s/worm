@@ -20,8 +20,8 @@ import { sidebar } from './components/w-sidebar.js';
 import { tabBar } from './components/w-tab-bar.js';
 import './components/w-titlebar.js';
 
-import { check, api, loveCache, lovePost } from './scripts/api.js';
-import { startPolling, markAllRead, startSocketCount } from './scripts/notifications.js';
+import { check, api, lovePost } from './scripts/api.js';
+import { markAllRead, startSocketCount } from './scripts/notifications.js';
 import { storage } from './scripts/storage.js';
 import { haptic } from './scripts/haptics.js';
 import { contextMenu } from './scripts/context.js';
@@ -89,7 +89,7 @@ function init() {
                 splash.classList.add('hidden');
             }, 200);
         }
-    }).catch(err => { });
+    }).catch(() => { });
 
     window.addEventListener("error", handleChunkError, true);
     window.addEventListener("unhandledrejection", handleChunkError);
@@ -415,7 +415,6 @@ contextMenu.register('comment-context', (e, el) => {
             label: 'Copy link',
             icon: "copy",
             action: () => {
-                const id = el.dataset.id;
                 const postid = el.dataset.post;
                 const url = `${domain}/posts/${postid}`;
                 navigator.clipboard.writeText(url);
@@ -427,7 +426,6 @@ contextMenu.register('comment-context', (e, el) => {
             label: 'Share',
             icon: "share",
             action: () => {
-                const id = el.dataset.id;
                 const postid = el.dataset.post;
                 const url = `${domain}/posts/${postid}`;
                 try {

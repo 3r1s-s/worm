@@ -1,4 +1,5 @@
 // add indeterminate state
+import { haptic } from "/src/scripts/haptics";
 
 class Checkbox extends HTMLElement {
     static get observedAttributes() {
@@ -118,7 +119,7 @@ class Checkbox extends HTMLElement {
         this.checkEl.classList.toggle("selected", on);
     }
 
-    attributeChangedCallback(name, oldV, newV) {
+    attributeChangedCallback(name, _oldV, _newV) {
         if (name === "selected" && this.inputEl) {
             this.updateFromAttribute();
         }

@@ -24,7 +24,7 @@ export async function fetchCount() {
     try {
         const data = await api('/messages/count');
         updateBadge(data.count ?? 0);
-    } catch { }
+    } catch (err) { console.error(err); }
 }
 
 export async function markAllRead() {
@@ -38,7 +38,7 @@ export async function markAllRead() {
                 body: JSON.stringify({ messages: ids }),
             });
         }
-    } catch { }
+    } catch (err) { console.error(err); }
     updateBadge(0);
 }
 

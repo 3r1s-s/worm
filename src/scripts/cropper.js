@@ -199,6 +199,7 @@ function initialCropOrMoveEvent({ x, y }) {
 function startCropOrMoveEvent({ x, y }) {
 	const handle = cropping ? getHandleAt(x, y) : null;
 	const diag1 = handle?.name === 'tl' || handle?.name === 'br';
+	const diag2 = handle?.name === 'tr' || handle?.name === 'bl';
 	const resizing = drag.inProgress && drag.type === "resizeOverlay";
 
 	if (resizing) {
@@ -219,7 +220,6 @@ function startCropOrMoveEvent({ x, y }) {
 		overlay.x = x - drag.originalOverlayX;
 		overlay.y = y - drag.originalOverlayY;
 
-		// NEW: Image Boundaries instead of Canvas Boundaries
 		const minX = currentDimens.offsetX;
 		const minY = currentDimens.offsetY;
 		const maxX = currentDimens.offsetX + currentDimens.width - overlay.width;
@@ -238,7 +238,6 @@ function startCropOrMoveEvent({ x, y }) {
 		const ratio = overlay.ratioXY;
 		const corner = drag.corner;
 
-		// NEW: Image Boundaries for Resizing
 		const imgMinX = currentDimens.offsetX;
 		const imgMinY = currentDimens.offsetY;
 		const imgMaxX = currentDimens.offsetX + currentDimens.width;

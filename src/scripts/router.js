@@ -91,7 +91,7 @@ export const router = globalThis.__wormRouter ??= (() => {
                 element.scrollIntoView({ behavior: 'smooth' });
             }
         } catch (e) {
-            console.warn('Invalid hash:', hash);
+            console.warn('Invalid hash:', e);
         }
     }
 
@@ -171,6 +171,7 @@ export async function loadPage(pageName, params = {}) {
                 module.default(params);
             }
         } catch (e) {
+            console.error(`Failed to load page: ${pageName}`, e);
         }
 
         if (!window.location.hash) container.scrollTo(0, 0);
