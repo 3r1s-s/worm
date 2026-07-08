@@ -46,8 +46,6 @@ export async function onRequest(context) {
 
     const pathParts = url.pathname.split('/');
 
-    //check for /@user
-
     if (pathParts[1] === 'posts' && pathParts[2]) {
         const postId = pathParts[2];
 
@@ -78,28 +76,19 @@ export async function onRequest(context) {
     if (pathParts[1] && pathParts[1].startsWith('@')) {
         const username = pathParts[1].slice(1);
 
-        const response = await fetch(`https://api.wasteof.money/users/${username}`);
+        const response = await fetch(`https://api.wasteof.money/users/${username}?includeHasMedia=true`);
         const userData = await response.json();
 
         const res = await next();
         let html = await res.text();
+
         // bios arent html
         const description = `${userData.bio}\n\n${userData.stats.followers} Followers | ${userData.stats.following} Following`;
 
-        console.log(description);
-
         html = setMeta(html, "og:title", `worm.eris.cafe - @${userData.name}`);
         html = setMeta(html, "og:description", description);
-        // is /picture an svg if so do leave blank/default
 
-        const pictureResponse = await fetch(
-            `https://api.wasteof.money/users/${userData.name}/picture`,
-            { method: "HEAD" }
-        );
-
-        const type = pictureResponse.headers.get("content-type");
-
-        if (type && !type.includes("image/svg+xml")) {
+        if (userData.custom_picture) {
             html = setMeta(
                 html,
                 "og:image",

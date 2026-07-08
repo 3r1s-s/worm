@@ -44,7 +44,7 @@
             const badge = document.getElementById('beta');
             if (badge) badge.innerHTML = '<md-icon name="beta" width="20" height="20" fill="var(--md-sys-color-primary)"></md-icon>';
         }
-        if (user.admin) {
+        if (user.permissions.admin) {
             const badge = document.getElementById('admin');
             if (badge) badge.innerHTML = '<md-icon name="admin" width="20" height="20" fill="var(--md-sys-color-primary)"></md-icon>';
         }
