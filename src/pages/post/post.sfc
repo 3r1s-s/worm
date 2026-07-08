@@ -57,7 +57,7 @@
                     </div>
                     <div class="post-container">
                         <div class="post-header">
-                            <span>@${username}</span>
+                            <span>@${username || 'Guest'}</span>
                         </div>
                         <div class="post-content">
                             <p style="margin-top:0;">Write a comment...</p>
