@@ -5,6 +5,7 @@
     import { loadPage } from "/src/scripts/router.js";
     import { createLoadMoreButton, findUserInList, listIsLastPage, listItems, setLoadMoreLoading } from "/src/scripts/list-utils.js";
     import { toast } from "/src/components/md-toast.js";
+    import { modals } from '/src/components/md-modals.js';
 
     let _cancelProfile = null;
     let _postsRequestId = 0;
@@ -52,6 +53,13 @@
         if (user.online) {
             const avatar = document.getElementById('avatar');
             if (avatar) avatar.classList.add('online');
+        }
+
+        if (user.permissions.banned) {
+            modals.open('alert', {
+                title: 'The user you are trying to view is currently banned.',
+                message: `There might be some rule breaking posts here.
+            If you find any please report them!` });
         }
 
         const followButton = document.querySelector('.follow-button');
