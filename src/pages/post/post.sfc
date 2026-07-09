@@ -120,6 +120,53 @@
             setLoadMoreLoading(_commentsLoadMoreButton, true);
         }
 
+        if (page === 1 && window.location.hash && window.location.hash.length > 1) {
+            const hashId = window.location.hash.slice(1);
+            try {
+                const comment = await api('/comments/' + encodeURIComponent(hashId));
+                if (comment && (comment.post === _commentsPostId || comment.post?._id === _commentsPostId)) {
+                    _commentsDone = true;
+                    commentsContainer.innerHTML = '';
+
+                    const banner = document.createElement('div');
+                    banner.className = 'highlighted-comment-banner';
+                    banner.innerHTML = `
+                        <span>Highlighted comment</span>
+                        <md-button variant="text" id="view-all-comments">View all comments</md-button>
+                    `;
+                    commentsContainer.appendChild(banner);
+
+                    if (comment.parent) {
+                        const parent = await api('/comments/' + encodeURIComponent(comment.parent));
+                        commentsContainer.insertAdjacentHTML('beforeend', commentCard(parent));
+
+                        const repliesContainer = getRepliesContainer(commentsContainer, parent._id);
+                        const toggle = commentsContainer.querySelector(`.show-replies[data-comment-id="${parent._id}"]`);
+                        if (repliesContainer) {
+                            setRepliesOpen(toggle, repliesContainer, true);
+                            repliesContainer.dataset.loaded = 'true';
+                            repliesContainer.innerHTML = commentCard(comment, true);
+                        }
+                    } else {
+                        commentsContainer.insertAdjacentHTML('beforeend', commentCard(comment));
+                    }
+
+                    banner.querySelector('#view-all-comments').addEventListener('click', () => {
+                        history.replaceState(null, '', window.location.pathname + window.location.search);
+                        _commentsPage = 1;
+                        _commentsDone = false;
+                        _commentsLoading = false;
+                        loadComments(commentsContainer);
+                    });
+
+                    return;
+                }
+            } catch (err) {
+                console.warn('Failed to fetch highlighted comment:', err);
+                // fallback to normal loading
+            }
+        }
+
         try {
             const data = await api('/posts/' + encodeURIComponent(_commentsPostId) + `/comments?page=${page}`);
             if (requestId !== _commentsRequestId || !commentsContainer.isConnected) return;
@@ -172,6 +219,7 @@
             }
         }
     }
+
 
     async function FocusedPost(post) {
         if (!post) {
@@ -301,6 +349,18 @@
         display: flex;
         flex-direction: column;
         gap: 2px;
+    }
+
+    .highlighted-comment-banner {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0.5rem 1rem;
+        background: var(--md-sys-color-surface-container-high);
+        color: var(--md-sys-color-on-surface);
+        border-radius: 4px;
+        font-weight: 500;
+        font-size: 0.9rem;
     }
 
     .post-page-loading,

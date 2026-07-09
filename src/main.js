@@ -416,7 +416,7 @@ contextMenu.register('comment-context', (e, el) => {
             icon: "copy",
             action: () => {
                 const postid = el.dataset.post;
-                const url = `${domain}/posts/${postid}`;
+                const url = `${domain}/posts/${postid}#${el.dataset.id}`;
                 navigator.clipboard.writeText(url);
 
                 toast.show({ text: 'Link copied' });
@@ -474,7 +474,7 @@ contextMenu.register('wall-comment-context', (e, el) => {
             label: 'Copy link',
             icon: "copy",
             action: () => {
-                const url = `${domain}/@${wall}/wall`;
+                const url = `${domain}/@${wall}/wall#${id}`;
                 navigator.clipboard.writeText(url);
 
                 toast.show({ text: 'Link copied' });

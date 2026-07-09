@@ -97,6 +97,64 @@
             setLoadMoreLoading(_wallLoadMoreButton, true);
         }
 
+        if (page === 1 && window.location.hash && window.location.hash.length > 1) {
+            let hashId = window.location.hash.slice(1);
+            if (hashId.startsWith('wallcomment-')) hashId = hashId.slice(12);
+            else if (hashId.startsWith('comments-')) hashId = hashId.slice(9);
+
+            try {
+                const comment = await api('/comments/' + encodeURIComponent(hashId));
+                const wallOwnerMatch =
+                    comment.wall?.username?.toLowerCase() === _wallUsername.toLowerCase() ||
+                    comment.wall?.name?.toLowerCase() === _wallUsername.toLowerCase() ||
+                    comment.wallOwner?.username?.toLowerCase() === _wallUsername.toLowerCase() ||
+                    comment.wallOwner?.name?.toLowerCase() === _wallUsername.toLowerCase() ||
+                    comment.wall?.toLowerCase() === _wallUsername.toLowerCase() ||
+                    comment.wallOwner?.toLowerCase() === _wallUsername.toLowerCase();
+
+                if (comment && wallOwnerMatch) {
+                    _wallDone = true;
+                    wallContainer.innerHTML = '';
+
+                    const banner = document.createElement('div');
+                    banner.className = 'highlighted-comment-banner';
+                    banner.innerHTML = `
+                        <span>Highlighted comment</span>
+                        <md-button variant="text" id="view-all-comments">View all comments</md-button>
+                    `;
+                    wallContainer.appendChild(banner);
+
+                    if (comment.parent) {
+                        const parent = await api('/comments/' + encodeURIComponent(comment.parent));
+                        wallContainer.insertAdjacentHTML('beforeend', wallCommentCard(parent));
+
+                        const repliesContainer = getRepliesContainer(wallContainer, parent._id || parent.id);
+                        const toggle = wallContainer.querySelector(`.show-replies[data-comment-id="${parent._id || parent.id}"]`);
+                        if (repliesContainer) {
+                            setRepliesOpen(toggle, repliesContainer, true);
+                            repliesContainer.dataset.loaded = 'true';
+                            repliesContainer.innerHTML = wallCommentCard(comment, true);
+                        }
+                    } else {
+                        wallContainer.insertAdjacentHTML('beforeend', wallCommentCard(comment));
+                    }
+
+                    banner.querySelector('#view-all-comments').addEventListener('click', () => {
+                        history.replaceState(null, '', window.location.pathname + window.location.search);
+                        _wallPage = 1;
+                        _wallDone = false;
+                        _wallLoading = false;
+                        loadWallComments(wallContainer);
+                    });
+
+                    return;
+                }
+            } catch (err) {
+                console.warn('Failed to fetch highlighted wall comment:', err);
+                // fallback to normal loading
+            }
+        }
+
         try {
             const data = await api(`/users/${encodeURIComponent(_wallUsername)}/wall?page=${page}`);
             if (requestId !== _wallRequestId || !wallContainer.isConnected) return;
@@ -106,7 +164,6 @@
 
             if (comments.length) {
                 wallContainer.insertAdjacentHTML('beforeend', comments.map(comment => wallCommentCard(comment)).join(''));
-                scrollToWallHash();
                 _wallDone = listIsLastPage(data);
                 if (!_wallDone) _wallPage++;
             } else {
@@ -207,20 +264,6 @@
         if (label) label.textContent = open ? 'Hide replies' : 'Show replies';
     }
 
-    function scrollToWallHash() {
-        if (!window.location.hash) return;
-
-        try {
-            const target = document.querySelector(window.location.hash) || document.querySelector(window.location.hash.replace('#wallcomment-', '#comments-'));
-            if (target) {
-                requestAnimationFrame(() => {
-                    target.scrollIntoView({ behavior: 'smooth' });
-                });
-            }
-        } catch (err) {
-            console.warn('Invalid wall hash:', window.location.hash);
-        }
-    }
 </script>
 
 <style>
@@ -228,6 +271,18 @@
         display: flex;
         flex-direction: column;
         gap: 2px;
+    }
+
+    .highlighted-comment-banner {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0.5rem 1rem;
+        background: var(--md-sys-color-surface-container-high);
+        color: var(--md-sys-color-on-surface);
+        border-radius: 4px;
+        font-weight: 500;
+        font-size: 0.9rem;
     }
 
     .wall-page-loading,

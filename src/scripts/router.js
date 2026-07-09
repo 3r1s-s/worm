@@ -70,7 +70,7 @@ export const router = globalThis.__wormRouter ??= (() => {
             window.dispatchEvent(new CustomEvent('route-changed', { detail: { path: fullPath } }));
 
             if (url.hash) {
-                setTimeout(() => _scrollToHash(url.hash), 100);
+                _scrollToHash(url.hash);
             } else {
                 const main = document.getElementById("main");
                 if (main) main.scrollTo(0, 0);
@@ -86,10 +86,40 @@ export const router = globalThis.__wormRouter ??= (() => {
     function _scrollToHash(hash) {
         if (!hash) return;
         try {
-            const element = document.querySelector(hash);
+            const getElement = () => {
+                if (!hash.startsWith('#')) return null;
+                const id = hash.slice(1);
+                let el = document.getElementById(id) || document.getElementsByName(id)[0];
+                if (!el) {
+                    el = document.getElementById(`wallcomment-${id}`) ||
+                        document.getElementById(`comments-${id}`);
+                }
+                return el;
+            };
+
+            let element = getElement();
             if (element) {
                 element.scrollIntoView({ behavior: 'smooth' });
+                return;
             }
+
+            const observer = new MutationObserver((mutations, obs) => {
+                element = getElement();
+                if (element) {
+                    element.scrollIntoView({ behavior: 'smooth' });
+                    obs.disconnect();
+                }
+            });
+
+            observer.observe(document.body, {
+                childList: true,
+                subtree: true
+            });
+
+            setTimeout(() => {
+                observer.disconnect();
+            }, 5000);
+
         } catch (e) {
             console.warn('Invalid hash:', e);
         }
@@ -170,8 +200,8 @@ export async function loadPage(pageName, params = {}) {
     } catch (err) {
         const msg = err?.message?.toLowerCase() || '';
         const isChunkError = msg.includes('dynamically imported module') ||
-                             msg.includes('failed to fetch') ||
-                             msg.includes('importing a module script failed');
+            msg.includes('failed to fetch') ||
+            msg.includes('importing a module script failed');
 
         if (isChunkError) {
             const reloadKey = `chunk_reload_${pageName}`;
