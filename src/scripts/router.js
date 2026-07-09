@@ -165,18 +165,23 @@ export async function loadPage(pageName, params = {}) {
 
         await loadSFC(path, container, params);
 
-        try {
-            const module = await import(`../pages/${pageName}/${pageName}.js`);
-            if (module && module.default) {
-                module.default(params);
-            }
-        } catch (e) {
-            console.error(`Failed to load page: ${pageName}`, e);
-        }
-
         if (!window.location.hash) container.scrollTo(0, 0);
 
     } catch (err) {
+        const msg = err?.message?.toLowerCase() || '';
+        const isChunkError = msg.includes('dynamically imported module') ||
+                             msg.includes('failed to fetch') ||
+                             msg.includes('importing a module script failed');
+
+        if (isChunkError) {
+            const reloadKey = `chunk_reload_${pageName}`;
+            if (!sessionStorage.getItem(reloadKey)) {
+                sessionStorage.setItem(reloadKey, 'true');
+                window.location.reload();
+                return;
+            }
+        }
+
         console.error(`Failed to load page: ${pageName}`, err);
     }
 }
