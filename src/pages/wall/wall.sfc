@@ -200,7 +200,7 @@
             repliesContainer.innerHTML = replies.length
                 ? replies.map(reply => wallCommentCard(reply, true)).join('')
                 : '<div class="wall-page-state replies-empty">No replies yet.</div>';
-            scrollToWallHash();
+            // scrollToWallHash();
         } catch (err) {
             console.error("Failed to load wall replies:", err);
             if (repliesContainer.isConnected) {
