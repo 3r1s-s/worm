@@ -55,6 +55,20 @@
             if (avatar) avatar.classList.add('online');
         }
 
+        if (user.links.length > 0) {
+            const linksEl = document.getElementById('profile-links');
+            linksEl.innerHTML = '';
+            user.links.forEach((link, i) => {
+                linksEl.innerHTML += `<a href="${link.url}" target="_blank" class="profile-link">
+                    <span class="link-label">${link.label}</span>
+                    <span class="outline"></span>
+                    <md-ripple></md-ripple>
+                    </a>`;
+            });
+
+            linksEl.classList.add('visible');
+        }
+
         if (user.permissions.banned) {
             modals.open('alert', {
                 title: 'The user you are trying to view is currently banned.',
@@ -359,6 +373,65 @@
         margin-top: 2px;
     }
 
+    .profile-links {
+        background: var(--md-sys-color-surface-container);
+        padding: 0rem 1rem 0.5rem 1rem;
+        display: none;
+    }
+
+    .profile-links.visible {
+        display: flex;
+    }
+
+    .profile-link {
+        display: flex;
+        align-items: center;
+        height: 32px;
+        padding: 0 16px 0 16px;
+        background-color: transparent;
+        color: var(--md-sys-color-on-surface);
+        text-decoration: none;
+        border-radius: 8px;
+        position: relative;
+    }
+
+    .profile-link:hover {
+        text-decoration: none;
+    }
+
+    .profile-link .outline {
+        border: 1px solid var(--md-sys-color-outline-variant);
+        border-radius: 8px;
+        inset: 0px;
+        pointer-events: none;
+        position: absolute;
+    }
+
+    .link-label {
+        align-items: center;
+        color: var(--md-sys-color-on-surface);
+        display: flex;
+        font-size: 0.875rem;
+        font-weight: 500;
+        height: 100%;
+        line-height: 1.25rem;
+        overflow: hidden;
+    }
+
+    .profile-link .leading {
+        height: 100%;
+        display: flex;
+        align-items: center;
+        margin-right: 4px;
+    }
+
+    .profile-link .trailing {
+        height: 100%;
+        display: flex;
+        align-items: center;
+        margin-left: 4px;
+    }
+
     @media (max-width: 900px) {
         .content {
             padding-top: 0;
@@ -428,6 +501,8 @@
             <div>
                 <span class="date" id="user-date">Joined: {joined}</span>
             </div>
+        </div>
+        <div class="profile-links" id="profile-links">
         </div>
     </div>
     {pinned}
