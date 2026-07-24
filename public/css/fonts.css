@@ -1,3 +1,23 @@
+/* Roboto */
+
+@font-face {
+    font-family: 'Roboto';
+    src: url(/fonts/Roboto/Roboto-VariableFont_wdth\,wght.ttf);
+    font-weight: 100 900;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'Roboto';
+    src: url(/fonts/Roboto/Roboto-Italic-VariableFont_wdth\,wght.ttf);
+    font-weight: 100 900;
+    font-style: italic;
+    font-display: swap;
+}
+
+/* Google Sans Flex */
+
 @font-face {
     font-family: 'Google Sans Flex';
     src: url(/fonts/GoogleSansFlex/GoogleSansFlex-VariableFont_GRAD,ROND,opsz,slnt,wdth,wght.ttf);

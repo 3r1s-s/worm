@@ -644,6 +644,31 @@ button {
     border-radius: 10px;
 }
 
+.post-repost-header {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 0.8em;
+    font-weight: 500;
+    color: var(--md-sys-color-on-surface-variant);
+    margin-bottom: 4px;
+}
+
+.post-repost-header a {
+    color: var(--md-sys-color-on-surface-variant);
+    font-weight: 600;
+}
+
+.post-repost-header a:hover {
+    text-decoration: underline;
+}
+
+.post-repost-header md-icon {
+    display: inline-flex;
+    align-items: center;
+    color: var(--md-sys-color-on-surface-variant);
+}
+
 .unfocused .post.repost {
     pointer-events: none;
 }

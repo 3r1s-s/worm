@@ -1,13 +1,33 @@
 import { timeAgo } from "../scripts/utils.js";
 import { loveCache, checkLoveState } from "../scripts/api.js";
 
-export async function PostCard(post, isRepost = false) {
+function isContentEmpty(content) {
+    if (!content) return true;
+    const stripped = content.replace(/<[^>]*>/g, '').trim();
+    if (stripped.length > 0) return false;
+    if (/<(img|video|audio|iframe)\b/i.test(content)) return false;
+    return true;
+}
+
+export async function PostCard(post, isRepost = false, repostHeaderUser = null) {
     if (!post) {
         return `
             <div class="post ${isRepost ? 'repost' : ''}">
-                <div class="post-content"><p style="font-style: italic; opacity: 0.7;">this post was deleted :(</p></div>
+                <div class="post-container">
+                    ${repostHeaderUser ? `
+                        <div class="post-repost-header">
+                            <a href="/@${repostHeaderUser}" onclick="event.stopPropagation()">@${repostHeaderUser}</a> reposted <md-icon name="repost" width="14" height="14"></md-icon>
+                        </div>
+                    ` : ''}
+                    <div class="post-content"><p style="font-style: italic; opacity: 0.7;">this post was deleted :(</p></div>
+                </div>
             </div>
         `;
+    }
+
+    if (!isRepost && post.repost !== undefined && isContentEmpty(post.content)) {
+        const posterName = typeof post.poster === 'string' ? post.poster : post.poster?.name;
+        return await PostCard(post.repost, false, repostHeaderUser || posterName);
     }
 
     if (!isRepost) {
@@ -58,6 +78,11 @@ export async function PostCard(post, isRepost = false) {
                 <img src="https://api.wasteof.money/users/${post.poster.name}/picture" class="pfp" alt="">
             </div>
             <div class="post-container">
+                ${repostHeaderUser ? `
+                    <div class="post-repost-header">
+                        <a href="/@${repostHeaderUser}" onclick="event.stopPropagation()">@${repostHeaderUser}</a> reposted <md-icon name="repost" width="14" height="14"></md-icon>
+                    </div>
+                ` : ''}
                 <div class="post-header">
                     <div class="post-author">
                         <a href="/@${post.poster.name}">@${post.poster.name}</a>
