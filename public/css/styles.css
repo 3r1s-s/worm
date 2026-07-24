@@ -1546,4 +1546,7 @@ a.mention:hover,
     font-size: 1rem;
     font-weight: 600;
     padding-bottom: 6px;
+
+    user-select: none;
+    -webkit-user-select: none;
 }
