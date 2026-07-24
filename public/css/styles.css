@@ -685,6 +685,7 @@ button {
 .mention,
 .hashtag {
     font-weight: 500;
+    color: var(--md-sys-color-on-surface);
 }
 
 .mention:hover,

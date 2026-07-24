@@ -103,6 +103,30 @@ export const modals = (() => {
             });
 
         } catch (err) {
+            const msg = err?.message?.toLowerCase() || '';
+            const isChunkError = msg.includes('dynamically imported module') ||
+                msg.includes('failed to fetch') ||
+                msg.includes('importing a module script failed') ||
+                msg.includes('loading chunk');
+
+            if (isChunkError) {
+                const reloadKey = `modal_chunk_reload_${modalName}`;
+                if (!sessionStorage.getItem(reloadKey)) {
+                    sessionStorage.setItem(reloadKey, 'true');
+                    try {
+                        const cleanParams = {};
+                        for (const [k, v] of Object.entries(params || {})) {
+                            if (typeof v !== 'function' && !(v instanceof HTMLElement)) {
+                                cleanParams[k] = v;
+                            }
+                        }
+                        sessionStorage.setItem('pending_modal', JSON.stringify({ modalName, params: cleanParams }));
+                    } catch { }
+                    window.location.reload();
+                    return;
+                }
+            }
+
             console.error(`Failed to load modal: ${modalName}`, err);
             modalWrapper.remove();
         }

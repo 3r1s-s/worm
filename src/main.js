@@ -91,6 +91,15 @@ function init() {
         }
     }).catch(() => { });
 
+    const pendingModalRaw = sessionStorage.getItem('pending_modal');
+    if (pendingModalRaw) {
+        sessionStorage.removeItem('pending_modal');
+        try {
+            const { modalName, params } = JSON.parse(pendingModalRaw);
+            modals.open(modalName, params);
+        } catch { }
+    }
+
     window.addEventListener("error", handleChunkError, true);
     window.addEventListener("unhandledrejection", handleChunkError);
 
