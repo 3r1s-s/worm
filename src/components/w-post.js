@@ -16,7 +16,7 @@ export async function PostCard(post, isRepost = false, repostHeaderUser = null) 
                 <div class="post-container">
                     ${repostHeaderUser ? `
                         <div class="post-repost-header">
-                            <a href="/@${repostHeaderUser}" onclick="event.stopPropagation()">@${repostHeaderUser}</a> reposted <md-icon name="repost" width="14" height="14"></md-icon>
+                            <a class="mention button" onclick="event.preventDefault()" href="/@${repostHeaderUser}">@${repostHeaderUser}</a> reposted <md-icon name="repost" width="14" height="14"></md-icon>
                         </div>
                     ` : ''}
                     <div class="post-content"><p style="font-style: italic; opacity: 0.7;">this post was deleted :(</p></div>
@@ -80,7 +80,7 @@ export async function PostCard(post, isRepost = false, repostHeaderUser = null) 
             <div class="post-container">
                 ${repostHeaderUser ? `
                     <div class="post-repost-header">
-                        <a href="/@${repostHeaderUser}" onclick="event.stopPropagation()">@${repostHeaderUser}</a> reposted <md-icon name="repost" width="14" height="14"></md-icon>
+                        <a class="mention button" onclick="event.preventDefault()" href="/@${repostHeaderUser}">@${repostHeaderUser}</a> reposted <md-icon name="repost" width="14" height="14"></md-icon>
                     </div>
                 ` : ''}
                 <div class="post-header">
@@ -178,7 +178,7 @@ export function formatPost(html) {
 
         // @mentions
         text = text.replace(/@([a-zA-Z0-9_]+)/g, (_, name) =>
-            `<span class="mention button" data-action="profile" data-id="${name}">@${name}</span>`
+            `<a class="mention button" onclick="event.preventDefault()" href="/@${name}">@${name}</a>`
         );
 
         // newlines
