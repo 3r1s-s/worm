@@ -19,6 +19,7 @@ html {
     scrollbar-gutter: stable both-edges;
     width: 100vw;
     overflow-x: hidden;
+    font-feature-settings: "ss02" on;
 }
 
 body {
