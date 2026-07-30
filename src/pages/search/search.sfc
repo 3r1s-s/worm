@@ -41,9 +41,15 @@
                 tab.classList.add('active');
 
                 const target = tab.getAttribute('data-tab');
-                router.navigate(
-                    `/search?q=${encodeURIComponent(ctx.query)}&type=${target}`
-                );
+                history.replaceState(null, '', `/search?q=${encodeURIComponent(ctx.query)}&type=${target}`);
+
+                if (target === 'users') {
+                    if (postsContainer) postsContainer.style.display = 'none';
+                    if (usersContainer) usersContainer.style.display = 'flex';
+                } else {
+                    if (postsContainer) postsContainer.style.display = 'flex';
+                    if (usersContainer) usersContainer.style.display = 'none';
+                }
             });
         });
 
