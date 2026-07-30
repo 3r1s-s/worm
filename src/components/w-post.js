@@ -141,8 +141,11 @@ export function formatPost(html) {
 
                     child.replaceWith(...temp.childNodes);
                 }
-            } else {
-                if (child.nodeType === Node.ELEMENT_NODE && child.tagName === 'IMG') {
+            } else if (child.nodeType === Node.ELEMENT_NODE) {
+                if (['A', 'CODE', 'PRE', 'SCRIPT', 'STYLE'].includes(child.tagName)) {
+                    continue;
+                }
+                if (child.tagName === 'IMG') {
                     const src = child.getAttribute('src');
                     child.getAttributeNames().forEach(attr => {
                         if (attr !== 'src') child.removeAttribute(attr);
@@ -160,35 +163,37 @@ export function formatPost(html) {
     }
 
     function formatText(text) {
-        // URLs
-        text = text.replace(/(https?:\/\/[^\s<]+)/g, match => {
-            let trailing = '';
-            while (match.match(/[.,;:!?)]$/)) {
-                const char = match.slice(-1);
-                if (char === ')') {
-                    let openCount = (match.match(/\(/g) || []).length;
-                    let closeCount = (match.match(/\)/g) || []).length;
-                    if (openCount >= closeCount) break;
+        let escaped = text
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#039;");
+
+        let result = escaped.replace(/(https?:\/\/[^\s<"']+)|@([a-zA-Z0-9_]+)|#([a-zA-Z0-9_]+)/g, (match, url, mention, tag) => {
+            if (url) {
+                let trailing = '';
+                while (url.match(/[.,;:!?)]$/)) {
+                    const char = url.slice(-1);
+                    if (char === ')') {
+                        let openCount = (url.match(/\(/g) || []).length;
+                        let closeCount = (url.match(/\)/g) || []).length;
+                        if (openCount >= closeCount) break;
+                    }
+                    trailing = char + trailing;
+                    url = url.slice(0, -1);
                 }
-                trailing = char + trailing;
-                match = match.slice(0, -1);
+                return `<a href="${url}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()">${url}</a>${trailing}`;
             }
-            return `<a href="${match}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()">${match}</a>${trailing}`;
+            if (mention) {
+                return `<a class="mention button" onclick="event.preventDefault()" href="/@${mention}">@${mention}</a>`;
+            }
+            if (tag) {
+                return `<span class="hashtag button" data-action="tag" data-id="${tag}">#${tag}</span>`;
+            }
+            return match;
         });
 
-        // @mentions
-        text = text.replace(/@([a-zA-Z0-9_]+)/g, (_, name) =>
-            `<a class="mention button" onclick="event.preventDefault()" href="/@${name}">@${name}</a>`
-        );
-
-        // newlines
-        text = text.replace(/\n/g, '<br>');
-
-        // hashtags
-        text = text.replace(/#([a-zA-Z0-9_]+)/g, (_, tag) =>
-            `<span class="hashtag button" data-action="tag" data-id="${tag}">#${tag}</span>`
-        );
-
-        return text;
+        return result.replace(/\n/g, '<br>');
     }
 }
