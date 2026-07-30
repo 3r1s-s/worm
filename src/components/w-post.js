@@ -163,14 +163,7 @@ export function formatPost(html) {
     }
 
     function formatText(text) {
-        let escaped = text
-            .replace(/&/g, "&amp;")
-            .replace(/</g, "&lt;")
-            .replace(/>/g, "&gt;")
-            .replace(/"/g, "&quot;")
-            .replace(/'/g, "&#039;");
-
-        let result = escaped.replace(/(https?:\/\/[^\s<"']+)|@([a-zA-Z0-9_]+)|#([a-zA-Z0-9_]+)/g, (match, url, mention, tag) => {
+        let result = text.replace(/(https?:\/\/[^\s<"']+)|@([a-zA-Z0-9_]+)|#([a-zA-Z0-9_]+)/g, (match, url, mention, tag) => {
             if (url) {
                 let trailing = '';
                 while (url.match(/[.,;:!?)]$/)) {
