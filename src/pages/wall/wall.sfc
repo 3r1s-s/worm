@@ -215,7 +215,7 @@
 
         return `
             <div class="post comment ${isReply ? 'comment-reply' : ''}" id="wallcomment-${id}">
-                <div class="pfp-container">
+                <div class="pfp-container" data-action="profile" data-id="${author}">
                     <img src="https://api.wasteof.money/users/${author}/picture" class="pfp" alt="">
                 </div>
                 <div class="post-container">

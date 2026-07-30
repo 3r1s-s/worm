@@ -243,7 +243,7 @@
             <div class="post focused" id="${post._id}">
                 <div class="post-container">
                     <div class="post-header big">
-                        <div class="pfp-container">
+                        <div class="pfp-container" data-action="profile" data-id="${post.poster.name}">
                             <img src="https://api.wasteof.money/users/${post.poster.name}/picture" class="pfp" alt="">
                         </div>
                         <div class="post-author">
@@ -294,7 +294,7 @@
     function commentCard(comment, isReply = false) {
         return `
             <div class="post comment ${isReply ? 'comment-reply' : ''}" id="${comment._id}">
-                <div class="pfp-container">
+                <div class="pfp-container" data-action="profile" data-id="${comment.poster.name}">
                     <img src="https://api.wasteof.money/users/${comment.poster.name}/picture" class="pfp" alt="">
                 </div>
                 <div class="post-container">
