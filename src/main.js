@@ -28,6 +28,7 @@ import { contextMenu } from './scripts/context.js';
 import { initSocket } from './scripts/socket.js';
 import { activateAccount, getAccounts, isActiveAccount } from './scripts/accounts.js';
 import { setFollowButtonState } from './scripts/utils.js';
+import { applyTheme } from './scripts/theme.js';
 
 export const splash = document.querySelector('.splash');
 
@@ -300,17 +301,6 @@ document.addEventListener('keydown', e => {
     }
 });
 
-
-function applyTheme() {
-    let savedTheme = storage.get('theme') || 'system';
-    let baseTheme = savedTheme === 'system'
-        ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
-        : savedTheme;
-    const useBoring = storage.settings.get('appearance-tinting');
-    const finalTheme = useBoring ? `boring-${baseTheme}` : baseTheme;
-    document.documentElement.classList.remove('light', 'dark', 'boring-light', 'boring-dark');
-    document.documentElement.classList.add(finalTheme);
-}
 
 contextMenu.register('post-context', (e, el) => {
     const id = el.dataset.id;

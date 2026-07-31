@@ -4,6 +4,7 @@
     import { toast } from '/src/components/md-toast.js';
     import { modals } from '/src/components/md-modals.js';
     import { toTop } from '/src/scripts/utils.js';
+    import { THEME_COLORS, applyTheme } from '/src/scripts/theme.js';
 
     function refreshImages(container, username) {
         const t = Date.now();
@@ -16,8 +17,10 @@
     let _cancelProfile = null;
 
     export function setup(ctx) {
-        const tinting = storage.settings.get('appearance-tinting');
-        ctx.tintingSelected = (tinting === true || tinting === 'true') ? 'selected' : '';
+        const themeColor = storage.get('theme-color') || 'default';
+        for (const color of THEME_COLORS) {
+            ctx[`color${color.id[0].toUpperCase()}${color.id.slice(1)}Selected`] = color.id === themeColor ? 'selected' : '';
+        }
 
         const autoRead = storage.settings.get('autoread');
         ctx.autoReadSelected =
@@ -56,12 +59,6 @@
                 const settingKey = toggle?.dataset.setting || toggle?.dataset.settingsToggle;
                 if (settingKey) {
                     storage.settings.set(settingKey, switchEl.hasAttribute('selected'));
-                    const savedTheme = storage.get('theme') || 'system';
-                    const useBoring = storage.settings.get('appearance-tinting');
-                    const baseTheme = savedTheme === 'system' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : savedTheme;
-                    document.documentElement.classList.remove('light', 'dark', 'boring-light', 'boring-dark');
-                    const finalTheme = useBoring ? `boring-${baseTheme}` : baseTheme;
-                    document.documentElement.classList.add(finalTheme);
                 }
             }
         });
@@ -72,16 +69,20 @@
                 const segmentItems = contentEl.querySelectorAll('.segment-item');
                 segmentItems.forEach(i => i.classList.remove('selected'));
                 segmentItem.classList.add('selected');
-                let theme = segmentItem.dataset.theme;
-                if (theme === 'system') {
-                    theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-                }
-                document.documentElement.classList.remove('light', 'dark', 'boring-light', 'boring-dark');
-                const useBoring = storage.settings.get('appearance-tinting');
-                const finalTheme = useBoring ? `boring-${theme}` : theme;
-                document.documentElement.classList.add(finalTheme);
 
                 storage.set('theme', segmentItem.dataset.theme);
+                applyTheme();
+                return;
+            }
+
+            const colorSwatch = e.target.closest('.color-swatch');
+            if (colorSwatch) {
+                const swatches = contentEl.querySelectorAll('.color-swatch');
+                swatches.forEach(s => s.classList.remove('selected'));
+                colorSwatch.classList.add('selected');
+
+                storage.set('theme-color', colorSwatch.dataset.color);
+                applyTheme();
                 return;
             }
 
@@ -372,6 +373,43 @@
         width: 18px;
     }
 
+    .color-swatch-group {
+        display: flex;
+        justify-content: center;
+        gap: 2px;
+
+        max-width: 600px;
+        width: 100%;
+        margin: 0 auto 1.5rem auto;
+    }
+
+    .color-swatch {
+        width: 48px;
+        border-radius: 100px;
+        height: 48px;
+        background: transparent;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+
+        box-sizing: border-box;
+    }
+
+    .color-dot {
+        width: 32px;
+        height: 32px;
+        padding: 4px;
+        box-sizing: border-box;
+
+        border-radius: 100px;
+        background-color: var(--md-sys-color-primary);
+    }
+
+    .color-dot .icon-check {
+        color: var(--md-sys-color-on-primary);
+    }
+
     .settings-item-icon {
         width: 40px;
         height: 40px;
@@ -524,23 +562,52 @@
             </span>
             <md-ripple></md-ripple>
         </div>
-
     </div>
 
-    <div class="settings-group">
-        <div class="settings-item toggle" data-settings-toggle="appearance-tinting">
-            <div class="settings-item-leading">
-                <div class="settings-item-icon">
-                    <md-icon name="gradient"></md-icon>
-                </div>
-                <div class="settings-info">
-                    <span class="settings-item-title">Boring Mode</span>
-                    <span class="settings-item-sub">Disables the vibrant interface tint.</span>
-                </div>
-            </div>
-            <div class="settings-action">
-                <md-switch id="setting-tinting" class="setting-toggle" {tintingSelected}></md-switch>
-            </div>
+    <div class="color-swatch-group">
+        <div class="color-swatch light {colorDefaultSelected}" data-color="default">
+            <span class="color-dot">
+                <svg class="icon-check" viewBox="0 0 18 18" aria-hidden="true">
+                    <rect class="mark short"></rect>
+                    <rect class="mark long"></rect>
+                </svg>
+            </span>
+            <md-ripple></md-ripple>
+        </div>
+        <div class="color-swatch boring-light {colorBlueSelected}" data-color="blue">
+            <span class="color-dot">
+                <svg class="icon-check" viewBox="0 0 18 18" aria-hidden="true">
+                    <rect class="mark short"></rect>
+                    <rect class="mark long"></rect>
+                </svg>
+            </span>
+            <md-ripple></md-ripple>
+        </div>
+        <div class="color-swatch teal-light {colorTealSelected}" data-color="teal">
+            <span class="color-dot">
+                <svg class="icon-check" viewBox="0 0 18 18" aria-hidden="true">
+                    <rect class="mark short"></rect>
+                    <rect class="mark long"></rect>
+                </svg>
+            </span>
+            <md-ripple></md-ripple>
+        </div>
+        <div class="color-swatch purple-light {colorPurpleSelected}" data-color="purple">
+            <span class="color-dot">
+                <svg class="icon-check" viewBox="0 0 18 18" aria-hidden="true">
+                    <rect class="mark short"></rect>
+                    <rect class="mark long"></rect>
+                </svg>
+            </span>
+            <md-ripple></md-ripple>
+        </div>
+        <div class="color-swatch green-light {colorGreenSelected}" data-color="green">
+            <span class="color-dot">
+                <svg class="icon-check" viewBox="0 0 18 18" aria-hidden="true">
+                    <rect class="mark short"></rect>
+                    <rect class="mark long"></rect>
+                </svg>
+            </span>
             <md-ripple></md-ripple>
         </div>
     </div>
