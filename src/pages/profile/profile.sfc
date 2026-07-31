@@ -326,13 +326,13 @@
     }
 
     .follow-button.edit-profile {
-        background-color: var(--md-sys-color-surface-container-highest);
+        background-color: var(--md-sys-color-surface-variant);
         color: var(--md-sys-color-on-surface);
     }
 
     .follow-button.following {
-        background-color: var(--md-sys-color-surface-container-highest);
-        color: var(--md-sys-color-on-surface);
+        background-color: var(--md-sys-color-primary-container);
+        color: var(--md-sys-color-on-primary-container);
     }
 
     .follow-button:disabled {
@@ -479,7 +479,7 @@
                     variant="transparent" style="margin-right: 2px;">
                     <md-icon name="more_vert"></md-icon>
                 </md-icon-button>
-                <md-icon-button id="profile-wall" data-action="profile-wall" data-id="{username}" variant="elevated"
+                <md-icon-button id="profile-wall" data-action="profile-wall" data-id="{username}" variant=""
                     style="margin-right: 4px;">
                     <md-icon name="chat_bubble" width="18px" height="18px"></md-icon>
                 </md-icon-button>

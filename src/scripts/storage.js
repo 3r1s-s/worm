@@ -63,6 +63,36 @@ export const storage = (() => {
                 }
             }
         },
+
+        drafts: {
+            all() {
+                return storageData.drafts || [];
+            },
+
+            get(id) {
+                return (storageData.drafts || []).find(d => d.id === id);
+            },
+
+            save(draft) {
+                if (!storageData.drafts) storageData.drafts = [];
+
+                const existing = draft.id && storageData.drafts.find(d => d.id === draft.id);
+                const saved = existing
+                    ? Object.assign(existing, draft, { updatedAt: Date.now() })
+                    : { ...draft, id: crypto.randomUUID(), createdAt: Date.now(), updatedAt: Date.now() };
+
+                if (!existing) storageData.drafts.push(saved);
+
+                localStorage.setItem(storageName, JSON.stringify(storageData));
+                return saved;
+            },
+
+            delete(id) {
+                if (!storageData.drafts) return;
+                storageData.drafts = storageData.drafts.filter(d => d.id !== id);
+                localStorage.setItem(storageName, JSON.stringify(storageData));
+            },
+        },
     };
 })();
 

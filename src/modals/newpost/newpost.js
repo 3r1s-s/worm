@@ -17,7 +17,95 @@ export default function newpostModal(params, closeThisModal, modalWrapper) {
     const isRepost = !!params?.repostId;
     const isEdit = !!params?.editId;
 
-    root.querySelector('#close-modal')?.addEventListener('click', closeThisModal);
+    const draftType = isEdit ? null : isComment ? 'comment' : isWall ? 'wall' : isRepost ? 'repost' : 'post';
+    const draftContext = isComment
+        ? { postId: params.postId, parentId: params.parentId ?? null }
+        : isWall
+            ? { wallUsername: params.wallUsername, parentId: params.parentId ?? null }
+            : isRepost
+                ? { repostId: params.repostId }
+                : {};
+    let currentDraftId = null;
+
+    function hasContent() {
+        return !!input?.value?.trim() || images.length > 0;
+    }
+
+    function matchesContext(draft) {
+        return draft.type === draftType && JSON.stringify(draft.context || {}) === JSON.stringify(draftContext);
+    }
+
+    function saveDraft() {
+        const draft = storage.drafts.save({
+            id: currentDraftId,
+            type: draftType,
+            context: draftContext,
+            text: input?.value || '',
+            images: [...images],
+        });
+        currentDraftId = draft.id;
+        return draft;
+    }
+
+    function updateDismissible() {
+        if (isEdit || !modalWrapper) return;
+        modalWrapper.dismissible = !hasContent();
+    }
+
+    function attemptClose() {
+        if (isEdit || !hasContent()) {
+            closeThisModal();
+            return;
+        }
+        modals.open('alert', {
+            title: 'Save draft?',
+            message: "You've got unsaved content. Save it as a draft, or discard it?",
+            cancel: 'Keep editing',
+            secondaryLabel: 'Discard',
+            onSecondary: () => closeThisModal(),
+            okLabel: 'Save draft',
+            onConfirm: () => {
+                saveDraft();
+                closeThisModal();
+            },
+        });
+    }
+
+    root.querySelector('#close-modal')?.addEventListener('click', attemptClose);
+    modalWrapper?.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+            e.stopPropagation();
+            e.preventDefault();
+            attemptClose();
+        }
+    });
+
+    const draftsBtn = root.querySelector('#drafts-button');
+    if (draftsBtn) {
+        if (isEdit) {
+            draftsBtn.style.display = 'none';
+        } else {
+            draftsBtn.addEventListener('click', () => {
+                modals.open('drafts', {
+                    drafts: storage.drafts.all().filter(matchesContext),
+                    onSelect: (draft) => {
+                        if (input) {
+                            input.value = draft.text || '';
+                            requestAnimationFrame(() => {
+                                input.style.height = '24px';
+                                input.style.height = `${input.scrollHeight}px`;
+                            });
+                        }
+                        images.length = 0;
+                        images.push(...(draft.images || []));
+                        renderAttachments();
+                        currentDraftId = draft.id;
+                        updateDismissible();
+                    },
+                });
+            });
+        }
+    }
 
     const username = storage.get('user');
     const pfp = root.querySelector('#pfp');
@@ -37,6 +125,7 @@ export default function newpostModal(params, closeThisModal, modalWrapper) {
         input.addEventListener('input', () => {
             input.style.height = '24px';
             input.style.height = `${input.scrollHeight}px`;
+            updateDismissible();
         });
         input.addEventListener('keydown', (e) => {
             if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
@@ -95,6 +184,7 @@ export default function newpostModal(params, closeThisModal, modalWrapper) {
             el.appendChild(removeBtn);
             attachmentsContainer.appendChild(el);
         });
+        updateDismissible();
     }
 
     if (isEdit && params.editContent) {
@@ -193,6 +283,7 @@ export default function newpostModal(params, closeThisModal, modalWrapper) {
                     method: 'POST',
                     body: JSON.stringify({ content: html, parent: params.parentId ?? null }),
                 });
+                if (currentDraftId) storage.drafts.delete(currentDraftId);
                 modals.closeLast();
                 closeThisModal();
                 toast.show({
@@ -204,6 +295,7 @@ export default function newpostModal(params, closeThisModal, modalWrapper) {
                     method: 'POST',
                     body: JSON.stringify({ content: html, parent: params.parentId ?? null }),
                 });
+                if (currentDraftId) storage.drafts.delete(currentDraftId);
                 const commentId = comment.id || comment._id || comment.comment?.id || comment.comment?._id;
                 modals.closeLast();
                 closeThisModal();
@@ -219,6 +311,7 @@ export default function newpostModal(params, closeThisModal, modalWrapper) {
                     method: 'POST',
                     body: JSON.stringify(body),
                 });
+                if (currentDraftId) storage.drafts.delete(currentDraftId);
                 modals.closeLast();
                 closeThisModal();
                 toast.show({

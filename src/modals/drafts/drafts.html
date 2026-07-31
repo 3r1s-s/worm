@@ -1,0 +1,86 @@
+<style>
+    .drafts-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 20px 20px 8px;
+        flex-shrink: 0;
+    }
+
+    .drafts-title {
+        font-size: 1.1rem;
+        font-weight: 500;
+    }
+
+    .drafts-list {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        padding: 8px 16px 16px;
+        overflow-y: auto;
+        max-height: 60vh;
+    }
+
+    .draft-item {
+        background: var(--md-sys-color-surface-container-high);
+        border-radius: 10px;
+        padding: 12px;
+        cursor: pointer;
+    }
+
+    .draft-item:hover {
+        background: var(--md-sys-color-surface-container-highest);
+    }
+
+    .draft-meta {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 6px;
+        font-size: 0.78rem;
+        color: var(--md-sys-color-on-surface-variant);
+    }
+
+    .draft-delete {
+        border: none;
+        background: transparent;
+        cursor: pointer;
+        color: var(--md-sys-color-on-surface-variant);
+        padding: 4px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+    }
+
+    .draft-delete:hover {
+        color: var(--md-sys-color-error);
+    }
+
+    .draft-content {
+        font-size: 0.88rem;
+        line-height: 1.4;
+        white-space: pre-wrap;
+        overflow: hidden;
+        display: -webkit-box;
+        -webkit-line-clamp: 3;
+        -webkit-box-orient: vertical;
+    }
+
+    .draft-empty {
+        padding: 8px;
+        opacity: 0.6;
+        font-size: 0.9rem;
+    }
+</style>
+
+<div class="modal"
+    style="width: 100%; max-width: 480px; height: auto; display: flex; flex-direction: column;user-select: none;-webkit-user-select: none;">
+    <div class="drafts-header">
+        <span class="drafts-title">Drafts</span>
+        <md-icon-button id="close-modal">
+            <md-icon name="close"></md-icon>
+        </md-icon-button>
+    </div>
+    <div class="drafts-list" id="drafts-list"></div>
+</div>

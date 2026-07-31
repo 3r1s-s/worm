@@ -20,6 +20,16 @@ export default function alertModal(params, closeThisModal, modalWrapper) {
         cancelBtn.addEventListener('click', closeThisModal);
     }
 
+    const secondaryBtn = root.querySelector('#alert-secondary');
+    if (secondaryBtn && params.secondaryLabel) {
+        secondaryBtn.textContent = params.secondaryLabel;
+        secondaryBtn.style.display = '';
+        secondaryBtn.addEventListener('click', () => {
+            closeThisModal();
+            params.onSecondary?.();
+        });
+    }
+
     const okBtn = root.querySelector('#alert-ok');
     if (okBtn) {
         if (params.okLabel) okBtn.textContent = params.okLabel;
