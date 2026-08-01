@@ -1,5 +1,73 @@
 <script>
     import { modals } from "/src/components/md-modals.js";
+
+    import {
+        argbFromHex,
+        applyTheme,
+        Hct,
+        SchemeContent,
+        SchemeExpressive,
+        SchemeFidelity,
+        SchemeFruitSalad,
+        SchemeMonochrome,
+        SchemeNeutral,
+        SchemeRainbow,
+        SchemeTonalSpot,
+        SchemeVibrant,
+        MaterialDynamicColors
+    } from "@material/material-color-utilities";
+
+    const colorRoles = [
+        "primary", "onPrimary", "primaryContainer", "onPrimaryContainer",
+        "secondary", "onSecondary", "secondaryContainer", "onSecondaryContainer",
+        "tertiary", "onTertiary", "tertiaryContainer", "onTertiaryContainer",
+        "error", "onError", "errorContainer", "onErrorContainer",
+        "background", "onBackground", "surface", "onSurface",
+        "surfaceVariant", "onSurfaceVariant", "outline", "outlineVariant",
+        "shadow", "scrim", "inverseSurface", "inverseOnSurface", "inversePrimary",
+        "surfaceDim", "surfaceBright", "surfaceContainerLowest", "surfaceContainerLow",
+        "surfaceContainer", "surfaceContainerHigh", "surfaceContainerHighest"
+    ];
+
+    const schemeClasses = {
+        content: SchemeContent,
+        expressive: SchemeExpressive,
+        fidelity: SchemeFidelity,
+        fruitSalad: SchemeFruitSalad,
+        monochrome: SchemeMonochrome,
+        neutral: SchemeNeutral,
+        rainbow: SchemeRainbow,
+        tonalSpot: SchemeTonalSpot,
+        vibrant: SchemeVibrant
+    };
+
+    function generateAdvancedTheme(seedArgb, isDark, schemeName, contrast) {
+        const hct = Hct.fromInt(seedArgb);
+        const SchemeClass = schemeClasses[schemeName] || SchemeTonalSpot;
+        const dynamicScheme = new SchemeClass(hct, isDark, contrast);
+
+        const schemeColors = {};
+        for (const role of colorRoles) {
+            if (MaterialDynamicColors[role]) {
+                schemeColors[role] = MaterialDynamicColors[role].getArgb(dynamicScheme);
+            }
+        }
+        // applyTheme() calls scheme.toJSON() internally, expecting a Scheme
+        // instance; a plain object needs this added so it isn't treated as
+        // an own enumerable color role.
+        Object.defineProperty(schemeColors, 'toJSON', {
+            value: function () { return this; },
+            enumerable: false
+        });
+
+        return {
+            schemes: {
+                light: !isDark ? schemeColors : null,
+                dark: isDark ? schemeColors : null
+            }
+        };
+    }
+
     export function setup(ctx) {
     }
 
@@ -7,10 +75,36 @@
         document.getElementById('working-btn').addEventListener('click', () => {
             modals.open('working', { label: 'Working...', dismissible: false });
         });
+
         document.getElementById('clear-ls-btn').addEventListener('click', () => {
             localStorage.clear();
             sessionStorage.clear();
             window.location.reload();
+        });
+
+        document.getElementById('apply-seed').addEventListener('click', () => {
+            let seed = document.getElementById('seed-input').value.trim();
+            if (!seed) return;
+
+            if (!seed.startsWith('#')) {
+                seed = '#' + seed;
+            }
+
+            try {
+                const argb = argbFromHex(seed);
+                const isDark = document.getElementById('mode-select').value === 'dark';
+                const schemeName = document.getElementById('scheme-select').value;
+                const contrast = document.getElementById('contrast-slider').value;
+
+                const customTheme = generateAdvancedTheme(argb, isDark, schemeName, contrast);
+
+                applyTheme(customTheme, {
+                    target: document.body,
+                    dark: isDark
+                });
+            } catch (error) {
+                console.error("Failed to parse hex or generate theme:", error);
+            }
         });
     }
 
@@ -22,4 +116,29 @@
 <div>
     <md-button id="working-btn">working modal</md-button>
     <md-button id="clear-ls-btn">clear localstorage</md-button>
+    <hr>
+    <div style="display: flex;">
+        <input type="color" id="seed-input" value="#F9359F">
+
+        <select id="scheme-select">
+            <option value="tonalSpot" selected>Tonal Spot</option>
+            <option value="content">Content</option>
+            <option value="expressive">Expressive</option>
+            <option value="fidelity">Fidelity</option>
+            <option value="fruitSalad">Fruit Salad</option>
+            <option value="monochrome">Monochrome</option>
+            <option value="neutral">Neutral</option>
+            <option value="rainbow">Rainbow</option>
+            <option value="vibrant">Vibrant</option>
+        </select>
+
+        <select id="mode-select">
+            <option value="light" selected>Light</option>
+            <option value="dark">Dark</option>
+        </select>
+
+        <md-slider id="contrast-slider" value="0" min="-1" max="1" step="0.1"></md-slider>
+
+        <md-button id="apply-seed">apply</md-button>
+    </div>
 </div>

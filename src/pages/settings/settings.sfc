@@ -413,7 +413,8 @@
     .settings-item-icon {
         width: 40px;
         height: 40px;
-        background: var(--md-sys-color-secondary-container);
+        background: var(--md-sys-color-primary-container);
+        color: var(--md-sys-color-on-primary-container);
         border-radius: 100px;
         display: flex;
         align-items: center;
@@ -602,6 +603,15 @@
             <md-ripple></md-ripple>
         </div>
         <div class="color-swatch green-light {colorGreenSelected}" data-color="green">
+            <span class="color-dot">
+                <svg class="icon-check" viewBox="0 0 18 18" aria-hidden="true">
+                    <rect class="mark short"></rect>
+                    <rect class="mark long"></rect>
+                </svg>
+            </span>
+            <md-ripple></md-ripple>
+        </div>
+        <div class="color-swatch grey-light {colorGreySelected}" data-color="grey">
             <span class="color-dot">
                 <svg class="icon-check" viewBox="0 0 18 18" aria-hidden="true">
                     <rect class="mark short"></rect>

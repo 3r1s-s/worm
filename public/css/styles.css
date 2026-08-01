@@ -200,8 +200,11 @@ input[type="week"]::placeholder {
 
 .sidebar-item.active {
     font-variation-settings: "GRAD" 125;
-    color: var(--md-sys-color-on-surface-variant);
-    background: var(--md-sys-color-surface-variant);
+    /* color: var(--md-sys-color-on-surface-variant);
+    background: var(--md-sys-color-surface-variant); */
+
+    color: var(--md-sys-color-on-secondary-container);
+    background: var(--md-sys-color-secondary-container);
 }
 
 .sidebar-item-badge {

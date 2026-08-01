@@ -6,6 +6,7 @@ export const THEME_COLORS = [
     { id: 'teal', label: 'Teal', prefix: 'teal' },
     { id: 'purple', label: 'Purple', prefix: 'purple' },
     { id: 'green', label: 'Green', prefix: 'green' },
+    { id: 'grey', label: 'Grey', prefix: 'grey' },
 ];
 
 const ALL_THEME_CLASSES = ['light', 'dark', ...THEME_COLORS
