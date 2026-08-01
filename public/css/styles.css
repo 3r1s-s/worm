@@ -1103,6 +1103,7 @@ a.mention:hover,
         transform: unset;
         padding: 0 0.5rem;
         padding-top: env(safe-area-inset-top);
+        background: var(--md-sys-color-surface-container);
     }
 
     .titlebar.transparent {

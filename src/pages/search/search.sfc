@@ -284,7 +284,10 @@
     }
 
     @media (max-width: 900px) {
-        .search {
+
+        .search,
+        .explore .tabs,
+        .user-row {
             background-color: var(--md-sys-color-surface);
         }
     }
