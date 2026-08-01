@@ -1113,6 +1113,7 @@ a.mention:hover,
 
     .back-btn {
         padding: 0.5rem;
+        background: var(--md-sys-color-surface-container);
     }
 
     .titlebar-title-label {
@@ -1237,7 +1238,7 @@ a.mention:hover,
     }
 
     .back-btn:hover {
-        background-color: var(--md-sys-color-background);
+        background-color: var(--md-sys-color-surface-container);
     }
 
     .post {
