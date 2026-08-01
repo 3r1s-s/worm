@@ -6,6 +6,7 @@ import './components/md-checkbox.js';
 import './components/md-filter-chip.js';
 import './components/md-button.js';
 import './components/md-icon-button.js';
+import './components/md-fab.js';
 import './components/md-loader.js';
 import './components/md-icon.js';
 import './components/md-switch.js';
@@ -31,6 +32,7 @@ import { setFollowButtonState } from './scripts/utils.js';
 import { applyTheme } from './scripts/theme.js';
 
 export const splash = document.querySelector('.splash');
+export const app = document.getElementById('app');
 
 router.add("/", "home");
 router.add("/explore", "explore");
@@ -62,6 +64,14 @@ function init() {
     sidebar.mounted(document.getElementById('sidebar-left'));
     document.getElementById('mobile-tab-bar').innerHTML = tabBar.render();
     tabBar.mounted(document.getElementById('mobile-tab-bar'));
+
+    const fab = document.createElement('md-fab');
+    fab.innerHTML = '<md-icon name="edit"></md-icon>';
+    fab.classList.add('post-fab');
+    fab.size = 'regular';
+    fab.variant = 'primary';
+    fab.dataset.action = "newpost";
+    app.appendChild(fab);
 
     applyTheme();
 
@@ -301,6 +311,7 @@ document.addEventListener('keydown', e => {
     }
 });
 
+// context menus
 
 contextMenu.register('post-context', (e, el) => {
     const id = el.dataset.id;
@@ -606,6 +617,48 @@ contextMenu.register('profile-context', (e, el) => {
     ];
 });
 
+contextMenu.register('accounts', (e, el) => {
+    const username = el.dataset.id;
+    const accountItems = getAccounts()
+        .filter((account) => !isActiveAccount(account.username))
+        .map((account) => ({
+            label: `@${account.username}`,
+            pfp: `https://api.wasteof.money/users/${account.username}/picture`,
+            iconAlt: account.username,
+            action: () => {
+                activateAccount(account.username);
+                window.location.reload();
+            }
+        }));
+
+    return [
+        {
+            type: 'html',
+            html: `
+            <div class="user-popup">
+                <div class="user-avatar online">
+                    <img src="https://api.wasteof.money/users/${username}/picture" alt="${username}">
+                </div>
+                <div class="user-info">
+                    <span class="user-username">@${username}</span>
+                </div>
+            </div>
+        `
+        },
+        ...accountItems,
+        "separator",
+        {
+            label: 'Add account',
+            icon: 'add',
+            action: () => {
+                modals.open('manageaccounts', { mode: 'add' });
+            }
+        }
+    ];
+});
+
+// command palette
+
 let handleKeydownCmd;
 let handleClickOutsideCmd;
 let handleEnterCmd;
@@ -723,45 +776,3 @@ document.addEventListener('keydown', e => {
 });
 
 init();
-
-// accoutn switcher
-
-contextMenu.register('accounts', (e, el) => {
-    const username = el.dataset.id;
-    const accountItems = getAccounts()
-        .filter((account) => !isActiveAccount(account.username))
-        .map((account) => ({
-            label: `@${account.username}`,
-            pfp: `https://api.wasteof.money/users/${account.username}/picture`,
-            iconAlt: account.username,
-            action: () => {
-                activateAccount(account.username);
-                window.location.reload();
-            }
-        }));
-
-    return [
-        {
-            type: 'html',
-            html: `
-            <div class="user-popup">
-                <div class="user-avatar online">
-                    <img src="https://api.wasteof.money/users/${username}/picture" alt="${username}">
-                </div>
-                <div class="user-info">
-                    <span class="user-username">@${username}</span>
-                </div>
-            </div>
-        `
-        },
-        ...accountItems,
-        "separator",
-        {
-            label: 'Add account',
-            icon: 'add',
-            action: () => {
-                modals.open('manageaccounts', { mode: 'add' });
-            }
-        }
-    ];
-});

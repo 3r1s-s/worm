@@ -37,7 +37,10 @@ class UIIcon extends HTMLElement {
             const h = this.getAttribute("height");
 
             if (w) el.setAttribute("width", w);
+            else el.style.width = "100%";
+
             if (h) el.setAttribute("height", h);
+            else el.style.height = "100%";
 
             el.style.display = "block";
         }

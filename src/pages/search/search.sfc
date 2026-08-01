@@ -285,6 +285,10 @@
 
     @media (max-width: 900px) {
 
+        .search {
+            border-bottom: 1px solid var(--md-sys-color-surface-container-highest);
+        }
+
         .search,
         .explore .tabs,
         .user-row {
