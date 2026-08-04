@@ -65,10 +65,10 @@ class MdFab extends HTMLElement {
                     border: none;
                     background: var(--fab-container);
                     color: var(--fab-icon);
-                    border-radius: 16px;
+                    border-radius: 20px;
 
-                    height: 56px;
-                    width: 56px;
+                    height: 80px;
+                    width: 80px;
                     padding: 0;
                     box-sizing: border-box;
 
@@ -99,15 +99,39 @@ class MdFab extends HTMLElement {
                     border-radius: inherit;
 
                     background-color: transparent;
-                    opacity: 0.24;
+                    opacity: 0.12;
                     box-shadow: 0 0 3px var(--md-sys-color-shadow), 0 4px 12px var(--md-sys-color-shadow);
+                    z-index: -1;
+
+                    transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+                    transition-duration: 0.28s;
+                    transition-property: box-shadow, opacity;
+                }
+
+                button:active::after {
+                    box-shadow: 0 0 3px var(--md-sys-color-shadow), 0 4px 12px var(--md-sys-color-shadow);
+                    opacity: 0;
+                }
+
+                button::before {
+                    content: "";
+                    position: absolute;
+                    top: 0;
+                    left: 0;
+                    width: 100%;
+                    height: 100%;
+                    border-radius: inherit;
+
+                    background-color: transparent;
+                    opacity: 0.2;
+                    box-shadow: var(--md-sys-color-shadow) 0px 1px 3px 0px;
                     z-index: -1;
                 }
 
                 .small {
-                    width: 40px;
-                    height: 40px;
-                    border-radius: 12px;
+                    width: 56px;
+                    height: 56px;
+                    border-radius: 16px;
                 }
 
                 .large {
@@ -143,12 +167,16 @@ class MdFab extends HTMLElement {
                 }
 
                 ::slotted(md-icon) {
-                    width: var(--md-fab-icon-size, 24px);
-                    height: var(--md-fab-icon-size, 24px);
+                    width: var(--md-fab-icon-size, 28px);
+                    height: var(--md-fab-icon-size, 28px);
                     display: flex;
                     align-items: center;
                     justify-content: center;
                     color: var(--fab-icon);
+                }
+
+                .small ::slotted(md-icon) {
+                    --md-fab-icon-size: 24px;
                 }
 
                 .large ::slotted(md-icon) {

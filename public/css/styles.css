@@ -1580,10 +1580,6 @@ a.mention:hover,
 /* FAB */
 
 .post-fab {
-    position: fixed;
-    bottom: calc(env(safe-area-inset-bottom) + var(--tab-bar-height) + 16px);
-    right: 16px;
-
     display: none;
 }
 
