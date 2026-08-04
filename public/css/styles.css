@@ -1136,6 +1136,14 @@ a.mention:hover,
         z-index: 1000;
 
         --md-sys-ripple-hover-color: transparent;
+        transition-property: bottom;
+        transition-duration: 300ms;
+        transition-timing-function: cubic-bezier(0.05, 0.7, 0.1, 1.0);
+    }
+
+    #mobile-tab-bar.hide {
+        bottom: calc(var(--tab-bar-height) * -1);
+        transition-timing-function: cubic-bezier(0.3, 0.0, 0.8, 0.15);
     }
 
     .mobile-tab-bar {

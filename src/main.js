@@ -71,7 +71,9 @@ function init() {
     fab.style = "position: fixed !important;bottom: calc(env(safe-area-inset-bottom) + var(--tab-bar-height) + 16px);right: 16px;"
     fab.size = 'regular';
     fab.variant = 'primary';
-    fab.dataset.action = "newpost";
+    fab.dataset.action = "newpost"; //remove later
+    // open compose page/flyover
+    // easing 0.34, 0.80, 0.34, 1.00
     app.appendChild(fab);
 
     applyTheme();
