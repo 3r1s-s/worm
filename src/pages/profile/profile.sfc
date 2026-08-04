@@ -40,14 +40,17 @@
         if (user.verified) {
             const badge = document.getElementById('verified');
             if (badge) badge.innerHTML = '<md-icon name="verified" width="20" height="20" fill="var(--md-sys-color-primary)"></md-icon>';
+            badge.classList.add('show');
         }
         if (user.beta) {
             const badge = document.getElementById('beta');
             if (badge) badge.innerHTML = '<md-icon name="beta" width="20" height="20" fill="var(--md-sys-color-primary)"></md-icon>';
+            badge.classList.add('show');
         }
         if (user.permissions.admin) {
             const badge = document.getElementById('admin');
             if (badge) badge.innerHTML = '<md-icon name="admin" width="20" height="20" fill="var(--md-sys-color-primary)"></md-icon>';
+            badge.classList.add('show');
         }
 
         if (user.online) {
@@ -302,6 +305,7 @@
     .profile-name {
         display: flex;
         align-items: center;
+        gap: 0.25rem;
     }
 
     .profile-name .username {
@@ -367,10 +371,13 @@
     }
 
     .profile-badge {
-        display: inline-flex;
+        display: none;
         align-items: center;
-        margin-left: 0.25rem;
         margin-top: 2px;
+    }
+
+    .profile-badge.show {
+        display: inline-flex;
     }
 
     .profile-links {
