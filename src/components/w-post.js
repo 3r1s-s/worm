@@ -58,7 +58,7 @@ export async function PostCard(post, isRepost = false, repostHeaderUser = null) 
         </div>
         <div class="post-reposts post-action" data-action="repost" data-id="${post._id}">
             <span class="action-icon">
-                <md-icon name="recycle"></md-icon>
+                <md-icon name="recycle" style="margin-top:2px;"></md-icon>
             </span>
             <span class="count">${post.reposts}</span>
             <md-ripple></md-ripple>
