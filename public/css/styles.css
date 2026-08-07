@@ -541,6 +541,7 @@ input[type="week"]::placeholder {
 .post-content>h4,
 .post-content>h5,
 .post-content>h6,
+.post-content li>p,
 .post-content li {
     margin: 0
 }
