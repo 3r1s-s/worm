@@ -115,7 +115,7 @@
         _commentsLoading = true;
 
         if (page === 1) {
-            commentsContainer.innerHTML = '<div class="post-page-loading"><md-loader></md-loader></div>';
+            commentsContainer.innerHTML = '<div class="post-page-loading transparent"></div>';
         } else {
             setLoadMoreLoading(_commentsLoadMoreButton, true);
         }
@@ -379,6 +379,10 @@
         -webkit-user-select: none;
     }
 
+    .post-page-loading.transparent {
+        background: transparent;
+    }
+
     .post.focused .post-content,
     .post.comment .post-content {
         user-select: text;
@@ -540,7 +544,7 @@
         <div id="post-view">{postView}</div>
         <div class="comments-heading">Comments</div>
         <div id="comment-composer">
-            <div class="post-page-loading"><md-loader></md-loader></div>
+            <div class="post-page-loading"></div>
         </div>
         <div id="post-comments" class="post-comments-list">
         </div>
