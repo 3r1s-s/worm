@@ -182,6 +182,7 @@ export const router = globalThis.__wormRouter ??= (() => {
 
 export async function loadPage(pageName, params = {}) {
     const container = document.getElementById("main");
+    const progressbar = document.getElementById("page-loading-progressbar");
 
     const authRequired = ['settings', 'notifications'];
     if (authRequired.includes(pageName) && !storage.get('session')) {
@@ -190,14 +191,34 @@ export async function loadPage(pageName, params = {}) {
         return;
     }
 
+    let loadingTimeout = setTimeout(() => {
+        container.classList.add('loading');
+        progressbar.classList.add('loading');
+        progressbar.value = 100;
+        progressbar.intermediate = true;
+    }, 150);
+
     try {
+
         const path = `/src/pages/${pageName}/${pageName}.sfc`;
 
         await loadSFC(path, container, params);
 
         if (!window.location.hash) container.scrollTo(0, 0);
 
+        clearTimeout(loadingTimeout);
+        container.classList.remove('loading');
+        progressbar.classList.remove('loading');
+        progressbar.value = 0;
+        setTimeout(() => { progressbar.intermediate = false; }, 500);
+
     } catch (err) {
+        clearTimeout(loadingTimeout);
+        container.classList.remove('loading');
+        progressbar.classList.remove('loading');
+        progressbar.value = 0;
+        setTimeout(() => { progressbar.intermediate = false; }, 500);
+
         const msg = err?.message?.toLowerCase() || '';
         const isChunkError = msg.includes('dynamically imported module') ||
             msg.includes('failed to fetch') ||
