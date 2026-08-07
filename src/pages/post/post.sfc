@@ -276,7 +276,7 @@
                             <md-ripple></md-ripple>
                         </div>
                         <div class="post-reposts post-action" data-action="repost" data-id="${post._id}">
-                            <span class="action-icon"><md-icon name="repost"></md-icon></span>
+                            <span class="action-icon"><md-icon name="recycle" style="margin-top: 2px;"></md-icon></span>
                             <span class="count">${post.reposts || 0}</span>
                             <md-ripple></md-ripple>
                         </div>
