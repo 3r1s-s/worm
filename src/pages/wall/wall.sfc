@@ -56,7 +56,7 @@
             `;
         }
 
-        _wallLoadMoreButton = createLoadMoreButton('Load more wall posts');
+        _wallLoadMoreButton = createLoadMoreButton('Load more posts');
         _wallLoadMoreButton.addEventListener('click', () => loadWallComments(wallContainer));
         wallContainer?.insertAdjacentElement('afterend', _wallLoadMoreButton);
         loadWallComments(wallContainer);
