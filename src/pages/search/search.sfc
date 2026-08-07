@@ -296,7 +296,7 @@
         }
     }
 </style>
-<title>Results for &quot;{query}&quot; - Worm</title>
+<title>Search - Worm</title>
 <w-titlebar w-title="Results for &quot;{query}&quot;" show-back="true"></w-titlebar>
 <div class="content" data-page="search">
     <div class="explore">
