@@ -5,6 +5,9 @@ export default function shortcutsModal(params, closeThisModal, modalWrapper) {
     modalWrapper.querySelectorAll('#mod').forEach(el => {
         el.textContent = isMac ? '⌘' : 'Ctrl';
     });
+    modalWrapper.querySelectorAll('#alt').forEach(el => {
+        el.textContent = isMac ? '⌥' : 'Alt';
+    });
 
-    return () => {};
+    return () => { };
 }

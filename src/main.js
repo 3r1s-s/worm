@@ -30,9 +30,18 @@ import { initSocket } from './scripts/socket.js';
 import { activateAccount, getAccounts, isActiveAccount } from './scripts/accounts.js';
 import { setFollowButtonState } from './scripts/utils.js';
 import { applyTheme } from './scripts/theme.js';
+import { toggleCmdPalette } from './scripts/commandpalette.js';
 
 export const splash = document.querySelector('.splash');
 export const app = document.getElementById('app');
+
+export function disablePageScroll(state = true) {
+    if (state) {
+        document.documentElement.classList.add('no-scroll');
+    } else {
+        document.documentElement.classList.remove('no-scroll');
+    }
+}
 
 router.add("/", "home");
 router.add("/explore", "explore");
@@ -275,14 +284,6 @@ document.addEventListener('click', async e => {
 
         default: console.log('unknown action', action, id)
     }
-});
-
-document.addEventListener('click', e => {
-    const post = e.target.closest('.post.unfocused[id]');
-
-    if (!post) return;
-    if (e.target.closest('a, .post-action, .mention, .hashtag')) return;
-    router.navigate(`/posts/${post.id}`);
 });
 
 document.addEventListener('click', e => {
@@ -658,88 +659,17 @@ contextMenu.register('accounts', (e, el) => {
     ];
 });
 
-// command palette
-
-let handleKeydownCmd;
-let handleClickOutsideCmd;
-let handleEnterCmd;
-
-function toggleCmdPalette(open) {
-    const cmd = document.querySelector('.command-palette-outer');
-    const input = document.querySelector('.command-palette-input');
-
-    if (open) {
-        if (cmd.classList.contains('open')) return;
-        cmd.classList.add('open');
-
-        handleKeydownCmd = (e) => {
-            if (e.key === 'Escape') {
-                toggleCmdPalette(false);
-            }
-        };
-
-        handleClickOutsideCmd = (e) => {
-            if (!document.querySelector('.command-palette').contains(e.target)) {
-                toggleCmdPalette(false);
-            }
-        };
-
-        handleEnterCmd = (e) => {
-            if (e.key === 'Enter') {
-                if (!input.value.trim()) return;
-                const query = input.value.trim();
-
-                if (query[0] === '!') {
-                    const q = query.slice(1).trim();
-                    if (q) {
-                        router.navigate(`/search?q=${encodeURIComponent(q)}&type=users`);
-                    }
-                } else if (query[0] === '#') {
-                    const q = query.slice(1).trim();
-                    console.log(q);
-                    if (q) {
-                        router.navigate(`/search?q=${encodeURIComponent(q)}&type=posts`);
-                    }
-                } else if (query[0] === '/') {
-                    const q = query.slice(1).trim();
-                    if (q) {
-                        router.navigate(`/${q}`);
-                    }
-                } else if (query[0] === '@') {
-                    const user = query.slice(1);
-                    if (user) {
-                        router.navigate(`/@${user}`);
-                    }
-                } else {
-                    router.navigate(`/search?q=${encodeURIComponent(query)}`);
-                }
-
-                toggleCmdPalette(false);
-            }
-        };
-
-        document.addEventListener('keydown', handleKeydownCmd);
-        setTimeout(() => document.addEventListener('click', handleClickOutsideCmd), 0);
-        input.addEventListener('keydown', handleEnterCmd);
-
-        input.focus();
-        if (input.value !== '') {
-            input.select();
-        }
-    } else {
-        cmd.classList.remove('open');
-
-        document.removeEventListener('keydown', handleKeydownCmd);
-        document.removeEventListener('click', handleClickOutsideCmd);
-        document.querySelector('.command-palette-input')
-            ?.removeEventListener('keydown', handleEnterCmd);
-    }
-}
+// keyboard shortcuts
 
 document.addEventListener('keydown', e => {
     if (e.key === 'k' && (e.metaKey || e.ctrlKey)) {
         e.preventDefault();
         toggleCmdPalette(true);
+    }
+
+    if (e.key === 'p' && (e.metaKey || e.ctrlKey)) {
+        e.preventDefault();
+        toggleCmdPalette(true, true);
     }
 
     if (e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {

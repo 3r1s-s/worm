@@ -1,3 +1,5 @@
+import { disablePageScroll } from '../main.js';
+
 // close lower modals when another opens does not appear to work
 
 const modalHtml = import.meta.glob('/src/modals/*/*.html', {
@@ -102,6 +104,7 @@ export const modals = (() => {
                 });
             });
 
+            disablePageScroll(true);
         } catch (err) {
             const msg = err?.message?.toLowerCase() || '';
             const isChunkError = msg.includes('dynamically imported module') ||
@@ -157,6 +160,7 @@ export const modals = (() => {
             });
         } else {
             document.body.style.overflow = '';
+            disablePageScroll(false);
             restoreFocus(topModal);
         }
     }
@@ -195,6 +199,7 @@ export const modals = (() => {
             });
         } else {
             document.body.style.overflow = '';
+            disablePageScroll(false);
             restoreFocus(modalToClose);
         }
     }

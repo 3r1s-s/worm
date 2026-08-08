@@ -6,6 +6,7 @@ import { activateAccount, clearActiveSession, removeAccount, saveAccount } from 
 
 export const postCache = {}; // { id: { data: {...}, comments: [...] } }
 export const loveCache = {}; // { id: true/false }
+export const usersList = {}; // { username: "", id: "" , ... }
 
 export const manageCache = (() => {
     return {
@@ -188,4 +189,45 @@ export async function checkLoveState(id) {
     })();
     await _lovePromises[id];
     delete _lovePromises[id];
+}
+
+export function cacheUser(username, data) {
+    if (!username) return;
+    const lowerName = username.toLowerCase();
+
+    if (typeof data === 'string') {
+        usersList[lowerName] = { ...usersList[lowerName], id: data };
+    } else {
+        usersList[lowerName] = { ...usersList[lowerName], ...data };
+    }
+}
+
+const _userPromises = {};
+
+export async function getUser(username) {
+    if (!username) return null;
+    const lowerName = username.toLowerCase();
+
+    if (usersList[lowerName] && usersList[lowerName].id) {
+        return usersList[lowerName];
+    }
+
+    if (_userPromises[lowerName]) {
+        return await _userPromises[lowerName];
+    }
+
+    _userPromises[lowerName] = (async () => {
+        try {
+            const data = await api(`/users/${lowerName}`);
+            cacheUser(lowerName, data);
+            return usersList[lowerName];
+        } catch (err) {
+            console.error(`Failed to fetch user: ${lowerName}`, err);
+            return null;
+        } finally {
+            delete _userPromises[lowerName];
+        }
+    })();
+
+    return await _userPromises[lowerName];
 }

@@ -1,4 +1,5 @@
 import { sanitize } from "./utils.js";
+import { cacheUser } from "./api.js";
 
 export function listItems(data, keys = ['posts', 'comments', 'users', 'results']) {
     if (Array.isArray(data)) return data;
@@ -25,6 +26,7 @@ export function listIsLastPage(data) {
 export function userRow(user) {
     const name = sanitize(user?.name || user?.username || '');
     const bio = user?.bio || '';
+    cacheUser(name, user);
 
     return `
         <a class="user-row" href="/@${name}">

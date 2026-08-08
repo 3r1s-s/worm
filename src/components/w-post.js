@@ -1,5 +1,5 @@
 import { timeAgo } from "../scripts/utils.js";
-import { loveCache, checkLoveState } from "../scripts/api.js";
+import { loveCache, checkLoveState, cacheUser } from "../scripts/api.js";
 
 function isContentEmpty(content) {
     if (!content) return true;
@@ -23,6 +23,10 @@ export async function PostCard(post, isRepost = false, repostHeaderUser = null) 
                 </div>
             </div>
         `;
+    }
+
+    if (post.poster) {
+        cacheUser(post.poster.name, post.poster);
     }
 
     if (!isRepost && post.repost !== undefined && isContentEmpty(post.content)) {
@@ -87,7 +91,7 @@ export async function PostCard(post, isRepost = false, repostHeaderUser = null) 
                     <div class="post-author">
                         <a href="/@${post.poster.name}">@${post.poster.name}</a>
                     </div>
-                    <div class="post-date">${timeAgo(post.time)}${post.edited ? '<span class="post-edited-label"> · edited</span>' : ''}</div>
+                    <div class="post-date"><a class="post-permalink" href="/posts/${post._id}">${timeAgo(post.time)}</a>${post.edited ? '<span class="post-edited-label"> · edited</span>' : ''}</div>
                 </div>
                 <div class="post-content">
                     ${formatPost(post.content)}

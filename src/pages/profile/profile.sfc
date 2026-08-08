@@ -1,6 +1,6 @@
 <script>
     import { storage } from "/src/scripts/storage.js";
-    import { api, apiSWR } from "/src/scripts/api.js";
+    import { api, apiSWR, cacheUser } from "/src/scripts/api.js";
     import { PostCard } from "/src/components/w-post.js";
     import { loadPage } from "/src/scripts/router.js";
     import { createLoadMoreButton, findUserInList, listIsLastPage, listItems, setLoadMoreLoading } from "/src/scripts/list-utils.js";
@@ -221,7 +221,11 @@
 
     export function mounted(container, params) {
         const username = params.username;
-        _cancelProfile = apiSWR(`/users/${username}`, {}, renderProfile, () => loadPage('404'));
+        _cancelProfile = apiSWR(`/users/${username}`, {}, (data) => {
+            renderProfile(data);
+            cacheUser(username, data);
+        }, () => loadPage('404'));
+
         _postsUsername = username;
         _postsPage = 1;
         _postsDone = false;
