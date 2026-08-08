@@ -330,12 +330,64 @@ export default function newpostModal(params, closeThisModal, modalWrapper) {
 
 function parsePostContent(html) {
     const doc = new DOMParser().parseFromString(html, 'text/html');
-    const paragraphs = Array.from(doc.body.querySelectorAll('p'));
-    const text = paragraphs.length > 0
-        ? paragraphs.map(p => p.textContent).join('\n')
-        : doc.body.textContent;
+    let textLines = [];
+
+    doc.body.childNodes.forEach(node => {
+        if (node.nodeType === Node.ELEMENT_NODE) {
+            const tag = node.tagName.toLowerCase();
+            const content = node.textContent.trim();
+
+            if (!content) return;
+
+            switch (tag) {
+                case 'li':
+                    textLines.push(`- ${content}`);
+                    break;
+                case 'blockquote':
+                    textLines.push(`> ${content}`);
+                    break;
+                case 'strong':
+                    textLines.push(`**${content}**`);
+                    break;
+                case 'em':
+                    textLines.push(`*${content}*`);
+                    break;
+                case 'mark':
+                    textLines.push(`==${content}==`);
+                    break;
+                case 's':
+                    textLines.push(`~~${content}~~`);
+                    break;
+                case 'u':
+                    textLines.push(`__${content}__`);
+                    break;
+                case 'h2':
+                    textLines.push(`# ${content}`);
+                    break;
+                case 'code':
+                    textLines.push(`\`${content}\``);
+                    break;
+                case 'pre':
+                    textLines.push(`\`\`\`${content}\`\`\``);
+                    break;
+                default:
+                    textLines.push(content);
+            }
+        }
+
+        else if (node.nodeType === Node.TEXT_NODE) {
+            const content = node.textContent.trim();
+            if (content) textLines.push(content);
+        }
+    });
+
+    const text = textLines.join('\n');
     const images = Array.from(doc.body.querySelectorAll('img')).map(img => img.src);
-    return { text, images };
+
+    return {
+        text,
+        images,
+    };
 }
 
 async function loadPreview(postId, container, label) {

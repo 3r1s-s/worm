@@ -19,7 +19,7 @@ export default function parse(markdown) {
     html = html.replace(/\*\*(.*?)\*\*/gm, "<strong>$1</strong>");
     html = html.replace(/\*(.*?)\*/gm, "<em>$1</em>");
     html = html.replace(/__(.*?)__/gm, "<u>$1</u>");
-    html = html.replace(/~~(.*?)~~/gm, "<del>$1</del>");
+    html = html.replace(/~~(.*?)~~/gm, "<s>$1</s>");
     html = html.replace(/==(.*?)==/gm, "<mark>$1</mark>");
 
     html = html.replace(/^>(.*)$/gm, "<blockquote>$1</blockquote>");
