@@ -11,6 +11,7 @@ let handleClickOutsideCmd;
 let handleEnterCmd;
 let handleInputCmd;
 let selectedIndex = 0;
+let currentMatches = [];
 
 export function toggleCmdPalette(open, special = false) {
     const cmd = document.querySelector('.command-palette-outer');
@@ -21,8 +22,6 @@ export function toggleCmdPalette(open, special = false) {
         if (cmd.classList.contains('open')) return;
         cmd.classList.add('open');
 
-        console.log(usersList);
-
         hints();
 
         handleKeydownCmd = (e) => {
@@ -32,33 +31,14 @@ export function toggleCmdPalette(open, special = false) {
             }
 
             if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-                const val = input.value.trim();
-                let matching = [];
-                if (val.startsWith('>')) {
-                    const searchCmd = val.slice(1).trim().toLowerCase();
-                    matching = commands.filter(c => c.label.toLowerCase().includes(searchCmd));
-                } else if (val.startsWith('@')) {
-                    const searchUser = val.slice(1).trim().toLowerCase();
-                    if (searchUser) {
-                        matching = Object.values(usersList).filter(u => u.username.toLowerCase().includes(searchUser));
-                    } else {
-                        matching = Object.values(usersList).slice(0, 10);
-                    }
-                }
+                if (currentMatches.length === 0) return;
+                e.preventDefault();
 
-                if (matching.length > 0) {
-                    e.preventDefault();
-                    if (e.key === 'ArrowDown') {
-                        selectedIndex = (selectedIndex + 1) % matching.length;
-                    } else {
-                        selectedIndex = (selectedIndex - 1 + matching.length) % matching.length;
-                    }
-                    updateSelection();
+                const step = e.key === 'ArrowDown' ? 1 : -1;
+                selectedIndex = (selectedIndex + step + currentMatches.length) % currentMatches.length;
+                updateSelection();
 
-                    const items = document.querySelectorAll('.cmd-result');
-                    const selectedItem = items[selectedIndex];
-                    selectedItem?.scrollIntoView({ block: 'nearest' });
-                }
+                document.querySelectorAll('.cmd-result')[selectedIndex]?.scrollIntoView({ block: 'nearest' });
             }
         };
 
@@ -68,64 +48,26 @@ export function toggleCmdPalette(open, special = false) {
             }
         };
 
-        handleInputCmd = (e) => {
+        handleInputCmd = () => {
             populateResults(input.value);
         };
 
         handleEnterCmd = (e) => {
-            if (e.key === 'Enter') {
-                const val = input.value.trim();
-                if (!val) return;
+            if (e.key !== 'Enter') return;
 
-                if (val.startsWith('>')) {
-                    const searchCmd = val.slice(1).trim().toLowerCase();
-                    const matching = commands.filter(c => c.label.toLowerCase().includes(searchCmd));
-                    if (matching.length > 0 && selectedIndex < matching.length) {
-                        matching[selectedIndex].action();
-                    }
-                    toggleCmdPalette(false);
-                    return;
-                } else if (val.startsWith('@')) {
-                    const searchUser = val.slice(1).trim().toLowerCase();
-                    let matching = [];
-                    if (searchUser) {
-                        matching = Object.values(usersList).filter(u => u.name.toLowerCase().includes(searchUser));
-                    } else {
-                        matching = Object.values(usersList).slice(0, 10);
-                    }
-                    if (matching.length > 0 && selectedIndex < matching.length) {
-                        router.navigate(`/@${matching[selectedIndex].name}`);
-                        toggleCmdPalette(false);
-                        return;
-                    }
-                }
+            const value = input.value.trim();
+            if (!value) return;
 
-                if (val[0] === '!') {
-                    const q = val.slice(1).trim();
-                    if (q) {
-                        router.navigate(`/search?q=${encodeURIComponent(q)}&type=users`);
-                    }
-                } else if (val[0] === '#') {
-                    const q = val.slice(1).trim();
-                    if (q) {
-                        router.navigate(`/search?q=${encodeURIComponent(q)}&type=posts`);
-                    }
-                } else if (val[0] === '/') {
-                    const q = val.slice(1).trim();
-                    if (q) {
-                        router.navigate(`/${q}`);
-                    }
-                } else if (val[0] === '@') {
-                    const user = val.slice(1);
-                    if (user) {
-                        router.navigate(`/@${user}`);
-                    }
-                } else {
-                    router.navigate(`/search?q=${encodeURIComponent(val)}`);
-                }
+            const { provider, query } = resolve(value);
+            const selected = currentMatches[selectedIndex];
 
-                toggleCmdPalette(false);
+            if (selected && provider.select) {
+                provider.select(selected);
+            } else {
+                provider.submit?.(query);
             }
+
+            toggleCmdPalette(false);
         };
 
         document.addEventListener('keydown', handleKeydownCmd);
@@ -158,6 +100,7 @@ export function toggleCmdPalette(open, special = false) {
         }
         const list = document.querySelector('#cmd-result-list');
         if (list) list.innerHTML = '';
+        currentMatches = [];
     }
 }
 
@@ -207,6 +150,89 @@ const commands = [
     }
 ];
 
+const routes = [
+    "/",
+    "/explore",
+    "/settings",
+    "/notifications",
+    "/login",
+    "/debug",
+    "/acknowledgements",
+    "/search"
+];
+
+/*
+ * Each prefix is one entry here. All of them are optional except `prefix`:
+ *   search(query)  -> results to list, query is already trimmed + lowercased
+ *   render(result) -> a string or a DOM node shown in the list row
+ *   select(result) -> run when a listed result is clicked / entered
+ *   submit(query)  -> run on enter when nothing is highlighted, query is trimmed
+ * The hint bar builds itself from the prefixes below, so adding one here is enough.
+ */
+const providers = [
+    {
+        prefix: '>',
+        search: (query) => commands.filter(c => c.label.toLowerCase().includes(query)),
+        render: (command) => command.label,
+        select: (command) => command.action()
+    },
+    {
+        prefix: '@',
+        search: (query) => cachedUsers().filter(u => u.name.toLowerCase().includes(query)).slice(0, 10),
+        render: (user) => renderUser(user),
+        select: (user) => router.navigate(`/@${user.name}`),
+        submit: (query) => query && router.navigate(`/@${query}`)
+    },
+    {
+        prefix: '#',
+        hint: 'Searching for posts',
+        submit: (query) => query && router.navigate(`/search?q=${encodeURIComponent(query)}&type=posts`)
+    },
+    {
+        prefix: '!',
+        hint: 'Searching for users',
+        submit: (query) => query && router.navigate(`/search?q=${encodeURIComponent(query)}&type=users`)
+    },
+    {
+        prefix: '/',
+        search: (query) => routes.filter(r => r.toLowerCase().includes(query)),
+        render: (route) => route,
+        select: (route) => router.navigate(route),
+        hide: true
+    }
+];
+
+const defaultProvider = {
+    submit: (query) => router.navigate(`/search?q=${encodeURIComponent(query)}`)
+};
+
+function resolve(value) {
+    const trimmed = value.trim();
+    const provider = providers.find(p => trimmed.startsWith(p.prefix));
+
+    if (!provider) return { provider: defaultProvider, query: trimmed };
+    return { provider, query: trimmed.slice(provider.prefix.length).trim() };
+}
+
+function cachedUsers() {
+    return Object.entries(usersList).map(([name, user]) => ({ ...user, name: user.name || name }));
+}
+
+function renderUser(user) {
+    const row = document.createElement('div');
+    row.classList.add('cmd-result-user');
+
+    const picture = document.createElement('img');
+    picture.classList.add('cmd-result-pfp');
+    picture.src = `https://api.wasteof.money/users/${user.name}/picture`;
+
+    const name = document.createElement('span');
+    name.textContent = `@${user.name}`;
+
+    row.append(picture, name);
+    return row;
+}
+
 function updateSelection() {
     const results = document.querySelectorAll('.cmd-result');
     results.forEach((el, index) => {
@@ -214,98 +240,72 @@ function updateSelection() {
     });
 }
 
-function populateResults(query) {
-    const results = document.querySelector('.cmd-result-area');
+function populateResults(value) {
+    const area = document.querySelector('.cmd-result-area');
     const list = document.querySelector('#cmd-result-list');
-    if (!results) return;
+    if (!area || !list) return;
+
+    const { provider, query } = resolve(value);
+
+    currentMatches = provider.search ? provider.search(query.toLowerCase()) : [];
+    selectedIndex = 0;
 
     list.innerHTML = '';
-    results.classList.add('hidden');
 
-    const trimmed = query.trim();
-    if (trimmed.startsWith('>')) {
-        results.classList.remove('hidden');
-        const searchCmd = trimmed.slice(1).trim().toLowerCase();
-        const matching = commands.filter(c => c.label.toLowerCase().includes(searchCmd));
+    if (currentMatches.length === 0 && provider.hint) {
+        area.classList.remove('hidden');
+        const hint = document.createElement('div');
+        hint.classList.add('cmd-hint-label');
+        hint.textContent = provider.hint;
+        list.appendChild(hint);
+        return;
+    }
 
-        selectedIndex = 0;
+    area.classList.toggle('hidden', currentMatches.length === 0);
 
-        matching.forEach((command, index) => {
-            const div = document.createElement('div');
-            div.classList.add('cmd-result');
-            if (index === selectedIndex) {
-                div.classList.add('selected');
-            }
-            div.textContent = command.label;
-            div.addEventListener('mousemove', () => {
-                if (selectedIndex !== index) {
-                    selectedIndex = index;
-                    updateSelection();
-                }
-            });
-            div.addEventListener('click', () => {
-                command.action();
-                toggleCmdPalette(false);
-            });
-            list.appendChild(div);
-        });
-    } else if (trimmed.startsWith('@')) {
-        results.classList.remove('hidden');
-        const searchUser = trimmed.slice(1).trim().toLowerCase();
+    currentMatches.forEach((match, index) => {
+        const div = document.createElement('div');
+        div.classList.add('cmd-result');
+        div.classList.toggle('selected', index === selectedIndex);
 
-        let matching = [];
-        if (searchUser) {
-            matching = Object.values(usersList).filter(u => u.name.toLowerCase().includes(searchUser));
+        const content = provider.render ? provider.render(match) : String(match);
+        if (content instanceof Node) {
+            div.appendChild(content);
         } else {
-            matching = Object.values(usersList).slice(0, 10);
+            div.textContent = content;
         }
 
-        selectedIndex = 0;
-
-        matching.forEach((user, index) => {
-            const div = document.createElement('div');
-            div.classList.add('cmd-result');
-            if (index === selectedIndex) {
-                div.classList.add('selected');
+        div.addEventListener('mousemove', () => {
+            if (selectedIndex !== index) {
+                selectedIndex = index;
+                updateSelection();
             }
-            div.innerHTML = `
-                <div style="display: flex; align-items: center; gap: 8px;">
-                    <img src="https://api.wasteof.money/users/${user.name}/picture" style="width: 24px; height: 24px; border-radius: 50%;">
-                    <span>@${user.name}</span>
-                </div>
-            `;
-            div.addEventListener('mousemove', () => {
-                if (selectedIndex !== index) {
-                    selectedIndex = index;
-                    updateSelection();
-                }
-            });
-            div.addEventListener('click', () => {
-                router.navigate(`/@${user.name}`);
-                toggleCmdPalette(false);
-            });
-            list.appendChild(div);
         });
-    } else {
-        selectedIndex = 0;
-    }
+        div.addEventListener('click', () => {
+            provider.select?.(match);
+            toggleCmdPalette(false);
+        });
+
+        list.appendChild(div);
+    });
 }
 
 function hints() {
     const h = document.querySelector('.cmd-hints');
     if (!h) return;
 
+    const prefixes = providers
+        .filter(p => !p.hide)
+        .map(p => `<span class="accent">${p.prefix.replace('>', '&gt;')}</span>`)
+        .join('');
+
     h.innerHTML = `
         <div class="hint-icon">
-            <md-icon name="logo" height="18" width="18"></md-icon>                
+            <md-icon name="logo" height="18" width="18"></md-icon>
         </div>
         <div class="hint-text">
             <span>TIP: start searches with</span>
-            <span class="accent">></span>
-            <span class="accent">@</span>
-            <span class="accent">#</span>
-            <span class="accent">!</span>
-            <span class="accent">/</span>
+            ${prefixes}
             <span>to narrow your search.</span>
         </div>
     `

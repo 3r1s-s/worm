@@ -1113,6 +1113,26 @@ a.mention:hover,
     background-color: var(--md-sys-color-surface-container-highest);
 }
 
+.cmd-result-user {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.cmd-result-pfp {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    object-fit: cover;
+    background: var(--md-sys-color-surface-container-high);
+}
+
+.cmd-hint-label {
+    padding: 0.6rem 1.25rem;
+    font-size: 0.8rem;
+    color: var(--md-sys-color-outline);
+}
+
 .command-palette .cmd-hints {
     padding: 0.25rem 0.75rem;
     color: var(--md-sys-color-outline);
@@ -1127,6 +1147,12 @@ a.mention:hover,
 .command-palette .cmd-hints .accent {
     font-weight: 500;
     color: var(--md-sys-color-primary);
+    margin: 0 2px;
+}
+
+.hint-text {
+    display: flex;
+    gap: 2px;
 }
 
 /* Splash */
