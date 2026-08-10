@@ -1,3 +1,5 @@
+import './md-ripple.js';
+
 class FilterChip extends HTMLElement {
     static get observedAttributes() {
         return ["selected", "disabled", "label"];
@@ -21,14 +23,15 @@ class FilterChip extends HTMLElement {
                     --chip-text-selected: var(--md-sys-color-on-primary-container, #DBC9FF);
                     --chip-accent: var(--md-sys-color-primary, #45336E);
 
-                    --chip-ripple: color-mix(in srgb, var(--chip-text-selected) 25%, transparent);
+                    --md-sys-ripple-hover-color: var(--chip-text);
+                    --md-sys-ripple-pressed-color: var(--chip-text);
                 }
 
                 button {
                     -webkit-tap-highlight-color: transparent;
                     appearance: none;
                     border: none;
-                    box-shadow: inset 0 0 0 1.5px var(--chip-border);
+                    box-shadow: inset 0 0 0 1px var(--chip-border);
                     background: var(--chip-bg);
                     color: var(--chip-text);
                     border-radius: 8px;
@@ -47,9 +50,12 @@ class FilterChip extends HTMLElement {
                 }
 
                 button[aria-pressed="true"] {
-                    box-shadow: inset 0 0 0 1.5px var(--chip-border-selected);
+                    box-shadow: inset 0 0 0 1px var(--chip-border-selected);
                     background: var(--chip-bg-selected);
                     color: var(--chip-text-selected);
+
+                    --md-sys-ripple-hover-color: var(--chip-text-selected);
+                    --md-sys-ripple-pressed-color: var(--chip-text-selected);
                 }
 
                 button:focus-visible {
@@ -71,7 +77,6 @@ class FilterChip extends HTMLElement {
 
                 button[aria-pressed="true"] .check {
                     display: inline-block;
-
                     color: var(--chip-text-selected);
                 }
 
@@ -82,29 +87,11 @@ class FilterChip extends HTMLElement {
                     white-space: nowrap;
                     font-size: 0.85rem;
                     height: 16px;
-
                     color: var(--chip-text);
                 }
 
                 button[aria-pressed="true"] .label {
                     color: var(--chip-text-selected);
-                }
-
-                .ripple {
-                    position: absolute;
-                    border-radius: 999px;
-                    transform: scale(0);
-                    background: var(--chip-ripple);
-                    opacity: 0.7;
-                    pointer-events: none;
-                    animation: ripple 520ms ease-out;
-                }
-
-                @keyframes ripple {
-                    to {
-                        transform: scale(2.25);
-                        opacity: 0;
-                    }
                 }
             </style>
 
@@ -113,6 +100,7 @@ class FilterChip extends HTMLElement {
                     <path fill="currentColor" d="M7.7 13.7 4.4 10.4l-1.4 1.4 4.7 4.7L17 7.2l-1.4-1.4z"></path>
                 </svg>
                 <span class="label"><slot></slot></span>
+                <md-ripple></md-ripple>
             </button>
         `;
     }
@@ -120,29 +108,6 @@ class FilterChip extends HTMLElement {
     connectedCallback() {
         this.btn = this.shadowRoot.querySelector("button");
         this._syncFromAttributes();
-
-        this.btn.addEventListener("pointerdown", (event) => {
-            if (this.disabled) return;
-            const ripple = document.createElement("span");
-            const target = event.currentTarget;
-            const rect = target.getBoundingClientRect();
-
-            const diameter = Math.max(target.offsetWidth, target.offsetHeight);
-            const radius = diameter / 2;
-
-            ripple.classList.add("ripple");
-
-            ripple.style.width = `${diameter}px`;
-            ripple.style.height = `${diameter}px`;
-            ripple.style.left = `${event.clientX - rect.left - radius}px`;
-            ripple.style.top = `${event.clientY - rect.top - radius}px`;
-
-            target.appendChild(ripple);
-
-            ripple.addEventListener("animationend", () => {
-                ripple.remove();
-            });
-        });
 
         this.btn.addEventListener("click", () => {
             if (this.disabled) return;
@@ -162,7 +127,6 @@ class FilterChip extends HTMLElement {
         this.btn.disabled = this.disabled;
 
         if (this.hasAttribute("label")) {
-            // If label attr is provided, use it (and ignore slot for text).
             const labelSpan = this.shadowRoot.querySelector(".label");
             if (labelSpan) labelSpan.textContent = this.getAttribute("label") || "";
         }
@@ -186,4 +150,3 @@ class FilterChip extends HTMLElement {
 }
 
 customElements.define("md-filter-chip", FilterChip);
-

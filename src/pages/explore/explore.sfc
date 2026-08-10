@@ -39,7 +39,32 @@
     }
 
     export function mounted(container, ctx = {}) {
-        _cancelPosts = apiSWR('/explore/posts/trending?timeframe=day', {}, renderPosts);
+        // day, week, month, all
+        const params = new URLSearchParams(window.location.search);
+        let timeframe = params.get('timeframe') || 'day';
+        const filters = document.querySelector('.filters');
+
+        filters.querySelector(`md-filter-chip[value="${timeframe}"]`).setAttribute('selected', '');
+
+        filters.addEventListener('click', (e) => {
+            if (e.target.tagName === 'MD-FILTER-CHIP') {
+
+                filters.querySelectorAll('md-filter-chip[selected]').forEach(chip => chip.removeAttribute('selected'));
+                e.target.setAttribute('selected', '');
+                timeframe = e.target.getAttribute('value');
+
+                const loader = document.getElementById('loader');
+                loader.style.display = 'flex';
+                const existing = document.querySelectorAll('.content[data-page="explore"] > .post');
+                existing.forEach(el => el.remove());
+                _cancelPosts();
+                _cancelPosts = apiSWR(`/explore/posts/trending?timeframe=${timeframe}`, {}, renderPosts);
+
+                history.replaceState(null, '', `/explore?timeframe=${timeframe}`);
+            }
+        });
+
+        _cancelPosts = apiSWR(`/explore/posts/trending?timeframe=${timeframe}`, {}, renderPosts);
         _cancelUsers = apiSWR('/explore/users/top', {}, renderUsers);
 
         document.querySelector('.search input').addEventListener('keydown', event => {
@@ -96,7 +121,7 @@
         align-items: center;
         justify-content: center;
         width: 100%;
-        padding: 1.5rem;
+        padding: 1.5rem 1.5rem 0 1.5rem;
         /* padding-bottom: 1rem; */
         box-sizing: border-box;
     }
@@ -182,6 +207,12 @@
         margin-right: 8px;
     }
 
+    .filters {
+        padding: 0.75rem 1.5rem 1rem 1.5rem;
+        display: flex;
+        gap: 0.25rem;
+    }
+
     @media (max-width: 900px) {
         .search {
             background-color: var(--md-sys-color-surface);
@@ -202,6 +233,12 @@
                 <input type="text" placeholder="Search" autocomplete="off">
                 <md-icon name="search" width="24" height="24" style="margin: 0 15px;"></md-icon>
             </div>
+        </div>
+        <div class="filters">
+            <md-filter-chip value="day">Day</md-filter-chip>
+            <md-filter-chip value="week">Week</md-filter-chip>
+            <md-filter-chip value="month">Month</md-filter-chip>
+            <md-filter-chip value="all">All Time</md-filter-chip>
         </div>
     </div>
     <div class="loader" id="loader">
