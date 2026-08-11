@@ -85,7 +85,7 @@ export function setFollowButtonState(button, following) {
 export function startScroll() {
     const mobileTabBar = document.getElementById('mobile-tab-bar');
     const postFab = document.querySelector('.post-fab');
-    const barHeight = mobileTabBar.offsetHeight;
+    const barHeight = mobileTabBar.offsetHeight + parseInt(getComputedStyle(document.documentElement).getPropertyValue('--safe-area-bottom').trim())
 
     let lastY = window.scrollY;
     let offset = 0;
