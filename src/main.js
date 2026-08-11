@@ -111,7 +111,16 @@ function init() {
                 splash.classList.add('hidden');
             }, 200);
         }
-    }).catch(() => { });
+    }).catch(() => {
+        modals.open('alert', {
+            title: 'Network Error',
+            message: 'Failed to connect to the server. Please try again later.',
+            okLabel: 'OK',
+            onConfirm: () => {
+                location.reload();
+            }
+        });
+    });
 
     const pendingModalRaw = sessionStorage.getItem('pending_modal');
     if (pendingModalRaw) {
