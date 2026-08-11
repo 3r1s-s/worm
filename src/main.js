@@ -143,9 +143,10 @@ function init() {
         }
     }
 
-    if (storage.get('user') === 'eris') {
+    setTimeout(() => {
         startScroll();
-    }
+    }, 1000);
+
 }
 
 document.addEventListener('click', async e => {

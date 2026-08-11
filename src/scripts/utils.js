@@ -85,7 +85,7 @@ export function setFollowButtonState(button, following) {
 export function startScroll() {
     const mobileTabBar = document.getElementById('mobile-tab-bar');
     const postFab = document.querySelector('.post-fab');
-    const barHeight = mobileTabBar.offsetHeight + parseInt(getComputedStyle(document.documentElement).getPropertyValue('--safe-area-bottom').trim())
+    const barHeight = mobileTabBar.offsetHeight;
 
     let lastY = window.scrollY;
     let offset = 0;
@@ -97,7 +97,7 @@ export function startScroll() {
         mobileTabBar.style.transform = `translateY(${offset}px)`;
 
         postFab.style.transition = animate ? 'transform 200ms ease' : 'none';
-        postFab.style.transform = `translateY(${offset}px)`;
+        postFab.style.transform = `translateY(min(${offset}px, calc(18px + env(safe-area-inset-bottom))))`;
     };
 
     const atBottom = () =>
@@ -113,7 +113,7 @@ export function startScroll() {
     };
 
     document.addEventListener('scroll', () => {
-        const y = window.scrollY;
+        const y = Math.max(0, window.scrollY);
         const delta = y - lastY;
         lastY = y;
 
