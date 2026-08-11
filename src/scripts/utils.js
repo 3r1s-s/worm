@@ -93,13 +93,16 @@ export function startScroll() {
     let offset = 0;
     let settleTimer;
 
+    mobileTabBar.style.willChange = 'transform';
+    postFab.style.willChange = 'transform';
+
     const setOffset = (px, animate = false) => {
         if (!settings.get('hide-tab-bar-on-scroll')) return;
         offset = Math.min(Math.max(px, 0), barHeight);
-        mobileTabBar.style.transition = animate ? 'transform 200ms ease' : 'transform 100ms ease';
+        mobileTabBar.style.transition = animate ? 'transform 200ms ease' : 'none';
         mobileTabBar.style.transform = `translateY(${offset}px)`;
 
-        postFab.style.transition = animate ? 'transform 200ms ease' : 'transform 100ms ease';
+        postFab.style.transition = animate ? 'transform 200ms ease' : 'none';
         postFab.style.transform = `translateY(min(${offset}px, calc(18px + env(safe-area-inset-bottom))))`;
     };
 
