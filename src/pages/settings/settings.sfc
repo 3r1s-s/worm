@@ -29,6 +29,9 @@
         const enmd = storage.settings.get('enable-markdown');
         ctx.enmd = (enmd === true || enmd === 'true') ? 'selected' : '';
 
+        const hideTabBarOnScroll = storage.settings.get('hide-tab-bar-on-scroll');
+        ctx.hideTabBarOnScrollSelected = (hideTabBarOnScroll === true || hideTabBarOnScroll === 'true') ? 'selected' : '';
+
         const savedTheme = storage.get('theme') || 'system';
         ctx.darkSelected = savedTheme === 'dark' ? 'selected' : '';
         ctx.systemSelected = savedTheme === 'system' ? 'selected' : '';
@@ -771,6 +774,28 @@
             <md-ripple></md-ripple>
         </div>
     </div>
+
+    <h3>Misc</h3>
+    <div class="settings-group">
+        <div class="settings-item toggle" data-settings-toggle="hide-tab-bar-on-scroll">
+            <div class="settings-item-leading">
+                <div class="settings-item-icon">
+                    <md-icon name="app_bar_down_arrow" width="24px"></md-icon>
+                </div>
+                <div class="settings-info">
+                    <span class="settings-item-title">Hide Tab Bar On Scroll</span>
+                    <span class="settings-item-sub">Hide the tab bar when scrolling down. (Mobile Only)</span>
+                </div>
+            </div>
+            <div class="settings-action">
+                <md-switch id="setting-hide-tab-bar-on-scroll" class="setting-toggle"
+                    {hideTabBarOnScrollSelected}></md-switch>
+            </div>
+            <md-ripple></md-ripple>
+        </div>
+    </div>
+
+
 
     <div class="footer">
         <a href="https://wasteof.money/privacy" target="_blank">Privacy</a>

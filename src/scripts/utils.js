@@ -93,10 +93,10 @@ export function startScroll() {
 
     const setOffset = (px, animate = false) => {
         offset = Math.min(Math.max(px, 0), barHeight);
-        mobileTabBar.style.transition = animate ? 'transform 200ms ease' : 'none';
+        mobileTabBar.style.transition = animate ? 'transform 200ms ease' : 'transform 100ms ease';
         mobileTabBar.style.transform = `translateY(${offset}px)`;
 
-        postFab.style.transition = animate ? 'transform 200ms ease' : 'none';
+        postFab.style.transition = animate ? 'transform 200ms ease' : 'transform 100ms ease';
         postFab.style.transform = `translateY(min(${offset}px, calc(18px + env(safe-area-inset-bottom))))`;
     };
 
