@@ -81,3 +81,47 @@ export function setFollowButtonState(button, following) {
     button.classList.toggle('following', following);
     if (text) text.innerText = following ? 'Following' : 'Follow';
 }
+
+export function startScroll() {
+    const mobileTabBar = document.getElementById('mobile-tab-bar');
+    const postFab = document.querySelector('.post-fab');
+    const barHeight = mobileTabBar.offsetHeight;
+
+    let lastY = window.scrollY;
+    let offset = 0;
+    let settleTimer;
+
+    const setOffset = (px, animate = false) => {
+        offset = Math.min(Math.max(px, 0), barHeight);
+        mobileTabBar.style.transition = animate ? 'transform 200ms ease' : 'none';
+        mobileTabBar.style.transform = `translateY(${offset}px)`;
+
+        postFab.style.transition = animate ? 'transform 200ms ease' : 'none';
+        postFab.style.transform = `translateY(${offset}px)`;
+    };
+
+    const atBottom = () =>
+        window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
+
+    const settle = () => {
+        if (offset > 0 && offset < barHeight) setOffset(0, true);
+    };
+
+    const queueSettle = () => {
+        clearTimeout(settleTimer);
+        settleTimer = setTimeout(settle, 120);
+    };
+
+    document.addEventListener('scroll', () => {
+        const y = window.scrollY;
+        const delta = y - lastY;
+        lastY = y;
+
+        if (atBottom()) return setOffset(0, true);
+
+        setOffset(offset + delta);
+        queueSettle();
+    }, { passive: true });
+
+    document.addEventListener('touchend', queueSettle, { passive: true });
+}

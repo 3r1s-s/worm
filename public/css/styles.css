@@ -1275,10 +1275,10 @@ a.mention:hover,
         transition-timing-function: cubic-bezier(0.05, 0.7, 0.1, 1.0);
     }
 
-    #mobile-tab-bar.hide {
-        bottom: calc(var(--tab-bar-height) * -1);
+    /* #mobile-tab-bar.hide {
+        bottom: calc((var(--tab-bar-height) + env(safe-area-inset-bottom)) * -1);
         transition-timing-function: cubic-bezier(0.3, 0.0, 0.8, 0.15);
-    }
+    } */
 
     .mobile-tab-bar {
         width: 100%;

@@ -30,6 +30,7 @@ import { initSocket } from './scripts/socket.js';
 import { activateAccount, getAccounts, isActiveAccount } from './scripts/accounts.js';
 import { setFollowButtonState } from './scripts/utils.js';
 import { applyTheme } from './scripts/theme.js';
+import { startScroll } from './scripts/utils.js';
 import { toggleCmdPalette } from './scripts/commandpalette.js';
 
 export const splash = document.querySelector('.splash');
@@ -140,6 +141,10 @@ function init() {
         ) {
             location.reload();
         }
+    }
+
+    if (storage.get('user') === 'eris') {
+        startScroll();
     }
 }
 

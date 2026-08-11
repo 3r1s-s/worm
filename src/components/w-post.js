@@ -16,7 +16,7 @@ export async function PostCard(post, isRepost = false, repostHeaderUser = null) 
                 <div class="post-container">
                     ${repostHeaderUser ? `
                         <div class="post-repost-header">
-                            <a class="mention button" onclick="event.preventDefault()" href="/@${repostHeaderUser}">@${repostHeaderUser}</a> reposted <md-icon name="recycle" width="14" height="14"></md-icon>
+                            <a class="mention button" onclick="event.preventDefault()" href="/@${repostHeaderUser}">@${repostHeaderUser}</a> reposted <md-icon name="repost" width="14" height="14"></md-icon>
                         </div>
                     ` : ''}
                     <div class="post-content"><p style="font-style: italic; opacity: 0.7;">this post was deleted :(</p></div>
@@ -62,7 +62,7 @@ export async function PostCard(post, isRepost = false, repostHeaderUser = null) 
         </div>
         <div class="post-reposts post-action" data-action="repost" data-id="${post._id}">
             <span class="action-icon">
-                <md-icon name="recycle" style="margin-top:2px;"></md-icon>
+                <md-icon name="repost" style="margin-top:2px;"></md-icon>
             </span>
             <span class="count">${post.reposts}</span>
             <md-ripple></md-ripple>
@@ -84,7 +84,7 @@ export async function PostCard(post, isRepost = false, repostHeaderUser = null) 
             <div class="post-container">
                 ${repostHeaderUser ? `
                     <div class="post-repost-header">
-                        <a class="mention button" onclick="event.preventDefault()" href="/@${repostHeaderUser}">@${repostHeaderUser}</a> reposted <md-icon name="recycle" width="14" height="14"></md-icon>
+                        <a class="mention button" onclick="event.preventDefault()" href="/@${repostHeaderUser}">@${repostHeaderUser}</a> reposted <md-icon name="repost" width="14" height="14"></md-icon>
                     </div>
                 ` : ''}
                 <div class="post-header">
