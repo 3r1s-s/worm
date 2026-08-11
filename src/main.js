@@ -77,7 +77,7 @@ function init() {
     const fab = document.createElement('md-fab');
     fab.innerHTML = '<md-icon name="edit"></md-icon>';
     fab.classList.add('post-fab');
-    fab.style = "position: fixed !important;bottom: calc(env(safe-area-inset-bottom) + var(--tab-bar-height) + 16px);right: 16px;"
+    fab.style = "position: fixed !important;bottom: calc(env(safe-area-inset-bottom) + var(--tab-bar-height) + 16px);right: 16px;z-index: 2;"
     fab.size = 'regular';
     fab.variant = 'primary';
     fab.dataset.action = "newpost";

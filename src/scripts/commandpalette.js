@@ -168,6 +168,7 @@ const routes = [
  *   select(result) -> run when a listed result is clicked / entered
  *   submit(query)  -> run on enter when nothing is highlighted, query is trimmed
  * The hint bar builds itself from the prefixes below, so adding one here is enough.
+ * and of course you can hide the hint as well
  */
 const providers = [
     {
