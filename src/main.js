@@ -153,9 +153,7 @@ function init() {
     }
 
     setTimeout(() => {
-        if (settings.get('hide-tab-bar-on-scroll')) {
-            startScroll();
-        }
+        startScroll();
     }, 1000);
 
 }

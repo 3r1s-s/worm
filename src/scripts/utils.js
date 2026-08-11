@@ -1,3 +1,5 @@
+import { settings } from "./storage";
+
 export function timeAgo(tstamp) {
     const currentTime = Date.now();
     const lastSeenTime = tstamp;
@@ -92,6 +94,7 @@ export function startScroll() {
     let settleTimer;
 
     const setOffset = (px, animate = false) => {
+        if (!settings.get('hide-tab-bar-on-scroll')) return;
         offset = Math.min(Math.max(px, 0), barHeight);
         mobileTabBar.style.transition = animate ? 'transform 200ms ease' : 'transform 100ms ease';
         mobileTabBar.style.transform = `translateY(${offset}px)`;
