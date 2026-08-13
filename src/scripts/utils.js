@@ -84,50 +84,76 @@ export function setFollowButtonState(button, following) {
     if (text) text.innerText = following ? 'Following' : 'Follow';
 }
 
+let _scrollEl = null;
+let _touchEl = null;
+let _scrollOffset = 0;
+let _settleTimer;
+let _scrollBar = null;
+let _scrollFab = null;
+
+export function resetTabBar() {
+    const bar = _scrollBar || document.getElementById('mobile-tab-bar');
+    const fab = _scrollFab || document.querySelector('.post-fab');
+    _scrollOffset = 0;
+    if (bar) { bar.style.transition = 'transform 200ms ease'; bar.style.transform = 'translateY(0)'; }
+    if (fab) { fab.style.transition = 'transform 200ms ease'; fab.style.transform = 'translateY(0)'; }
+}
+
 export function startScroll() {
     const mobileTabBar = document.getElementById('mobile-tab-bar');
     const postFab = document.querySelector('.post-fab');
-    const barHeight = mobileTabBar.offsetHeight;
-
-    let lastY = window.scrollY;
-    let offset = 0;
-    let settleTimer;
+    _scrollBar = mobileTabBar;
+    _scrollFab = postFab;
 
     mobileTabBar.style.willChange = 'transform';
     postFab.style.willChange = 'transform';
 
-    const setOffset = (px, animate = false) => {
-        if (!settings.get('hide-tab-bar-on-scroll')) return;
-        offset = Math.min(Math.max(px, 0), barHeight);
-        mobileTabBar.style.transition = animate ? 'transform 200ms ease' : 'none';
-        mobileTabBar.style.transform = `translateY(${offset}px)`;
+    const getBarHeight = () => mobileTabBar.offsetHeight;
 
+    const setOffset = (px, animate = false) => {
+        const barHeight = getBarHeight();
+        _scrollOffset = Math.min(Math.max(px, 0), barHeight);
+        mobileTabBar.style.transition = animate ? 'transform 200ms ease' : 'none';
+        mobileTabBar.style.transform = `translateY(${_scrollOffset}px)`;
         postFab.style.transition = animate ? 'transform 200ms ease' : 'none';
-        postFab.style.transform = `translateY(min(${offset}px, calc(18px + env(safe-area-inset-bottom))))`;
+        postFab.style.transform = `translateY(min(${_scrollOffset}px, calc(18px + env(safe-area-inset-bottom))))`;
     };
 
     const atBottom = () =>
         window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
 
     const settle = () => {
-        if (offset > 0 && offset < barHeight) setOffset(0, true);
+        if (_scrollOffset > 0 && _scrollOffset < getBarHeight()) setOffset(0, true);
     };
 
     const queueSettle = () => {
-        clearTimeout(settleTimer);
-        settleTimer = setTimeout(settle, 120);
+        clearTimeout(_settleTimer);
+        _settleTimer = setTimeout(settle, 120);
     };
 
-    document.addEventListener('scroll', () => {
+    let lastY = window.scrollY;
+
+    const onScroll = () => {
+        if (!settings.get('hide-tab-bar-on-scroll')) return;
         const y = Math.max(0, window.scrollY);
         const delta = y - lastY;
         lastY = y;
-
         if (atBottom()) return setOffset(0, true);
-
-        setOffset(offset + delta);
+        setOffset(_scrollOffset + delta);
         queueSettle();
-    }, { passive: true });
+    };
 
-    document.addEventListener('touchend', queueSettle, { passive: true });
+    const onTouchEnd = () => {
+        if (!settings.get('hide-tab-bar-on-scroll')) return;
+        queueSettle();
+    };
+
+    if (_scrollEl) document.removeEventListener('scroll', _scrollEl);
+    if (_touchEl) document.removeEventListener('touchend', _touchEl);
+
+    _scrollEl = onScroll;
+    _touchEl = onTouchEnd;
+
+    document.addEventListener('scroll', onScroll, { passive: true });
+    document.addEventListener('touchend', onTouchEnd, { passive: true });
 }

@@ -3,7 +3,7 @@
     import { api, apiSWR, logout } from '/src/scripts/api.js';
     import { toast } from '/src/components/md-toast.js';
     import { modals } from '/src/components/md-modals.js';
-    import { toTop } from '/src/scripts/utils.js';
+    import { toTop, resetTabBar } from '/src/scripts/utils.js';
     import { THEME_COLORS, applyTheme } from '/src/scripts/theme.js';
 
     function refreshImages(container, username) {
@@ -61,7 +61,9 @@
                 const toggle = switchEl.closest('.settings-item.toggle');
                 const settingKey = toggle?.dataset.setting || toggle?.dataset.settingsToggle;
                 if (settingKey) {
-                    storage.settings.set(settingKey, switchEl.hasAttribute('selected'));
+                    const on = switchEl.hasAttribute('selected');
+                    storage.settings.set(settingKey, on);
+                    if (settingKey === 'hide-tab-bar-on-scroll' && !on) resetTabBar();
                 }
             }
         });
