@@ -4,6 +4,7 @@
     import { toast } from '/src/components/md-toast.js';
     import { modals } from '/src/components/md-modals.js';
     import { toTop, resetTabBar } from '/src/scripts/utils.js';
+    import { userRow } from '/src/scripts/list-utils.js';
     import { THEME_COLORS, applyTheme } from '/src/scripts/theme.js';
 
     function refreshImages(container, username) {
@@ -40,16 +41,21 @@
         ctx.username = storage.get('user') || '';
 
         ctx.bio = '';
+
         toTop();
     }
 
     export function mounted(container) {
         const username = storage.get('user');
         const bioEl = container.querySelector('.bio');
+        const bioRow = container.querySelector('.user-row-bio');
 
         _cancelProfile = apiSWR(`/users/${username}`, {}, res => {
             if (bioEl && document.activeElement !== bioEl) {
                 bioEl.value = res.bio || '';
+            }
+            if (bioRow) {
+                bioRow.innerText = res.bio || '';
             }
         });
 
@@ -69,6 +75,15 @@
         });
 
         contentEl?.addEventListener('click', async (e) => {
+            const accordionHeader = e.target.closest('.accordion > .settings-item');
+            if (accordionHeader) {
+                const accordion = accordionHeader.closest('.accordion');
+                const content = accordion.querySelector('.accordion-content');
+                const isOpen = accordion.classList.toggle('open');
+                content.style.maxHeight = isOpen ? content.scrollHeight + 'px' : '0px';
+                return;
+            }
+
             const segmentItem = e.target.closest('.segment-item');
             if (segmentItem) {
                 const segmentItems = contentEl.querySelectorAll('.segment-item');
@@ -282,6 +297,7 @@
         overflow: hidden;
         display: flex;
         flex-direction: column;
+        border-radius: 20px;
     }
 
     .accordion>.settings-item {
@@ -293,7 +309,8 @@
         gap: 0;
         display: flex;
         flex-direction: column;
-        max-height: 0px;
+        max-height: 0;
+        overflow: hidden;
 
         transition: gap 0.3s ease, max-height 0.3s ease;
     }
@@ -306,12 +323,12 @@
         margin-bottom: 2px;
     }
 
-    .accordion .settings-action {
+    .accordion .settings-action.dropdown {
         transition: transform 0.3s ease;
         transform: rotate(-90deg);
     }
 
-    .accordion.open .settings-action {
+    .accordion.open .settings-action.dropdown {
         transform: rotate(90deg);
     }
 
@@ -530,6 +547,19 @@
         -webkit-user-select: none;
     }
 
+    .user-row {
+        border-radius: 20px;
+    }
+
+    .user-row-name {
+        font-size: 1.2em;
+    }
+
+    .user-row-pfp {
+        width: 64px;
+        height: 64px;
+    }
+
     @media screen and (max-width: 900px) {
         .content {
             padding-left: 1rem;
@@ -633,6 +663,20 @@
     </div>
 
     <h3>Profile</h3>
+    <div>
+        <div class="user-row">
+            <div class="user-row-pfp">
+                <img src="https://api.wasteof.money/users/{username}/picture" class="pfp" alt="">
+            </div>
+            <div class="user-row-info">
+                <div class="user-row-name">@{username}</div>
+                <div class="user-row-bio">{bio}</div>
+            </div>
+            <div class="user-row-banner">
+                <img src="https://api.wasteof.money/users/{username}/banner?optimized=true" class="banner" alt="">
+            </div>
+        </div>
+    </div>
     <div class="settings-section row">
         <div class="profile-column">
             <span>Picture</span>
@@ -779,29 +823,46 @@
 
     <h3>Misc</h3>
     <div class="settings-group">
-        <div class="settings-item toggle" data-settings-toggle="hide-tab-bar-on-scroll">
-            <div class="settings-item-leading">
-                <div class="settings-item-icon">
-                    <md-icon name="app_bar_down_arrow" width="24px"></md-icon>
+        <div class="accordion" data-accordion="mobile">
+            <div class="settings-item">
+                <div class="settings-item-leading">
+                    <div class="settings-item-icon">
+                        <md-icon name="mobile" width="24px"></md-icon>
+                    </div>
+                    <div class="settings-info">
+                        <span class="settings-item-title">Mobile</span>
+                    </div>
                 </div>
-                <div class="settings-info">
-                    <span class="settings-item-title">Hide Tab Bar On Scroll</span>
-                    <span class="settings-item-sub">Hide the tab bar when scrolling down. (Mobile Only)</span>
+                <div class="settings-action dropdown">
+                    <md-icon name="chevron"></md-icon>
+                </div>
+                <md-ripple></md-ripple>
+            </div>
+            <div class="accordion-content">
+                <div class="settings-item toggle" data-settings-toggle="hide-tab-bar-on-scroll">
+                    <div class="settings-item-leading">
+                        <div class="settings-item-icon">
+                            <md-icon name="app_bar_down_arrow" width="24px"></md-icon>
+                        </div>
+                        <div class="settings-info">
+                            <span class="settings-item-title">Hide Tab Bar On Scroll</span>
+                            <span class="settings-item-sub">Hide the tab bar when scrolling down. (Mobile Only)</span>
+                        </div>
+                    </div>
+                    <div class="settings-action">
+                        <md-switch id="setting-hide-tab-bar-on-scroll" class="setting-toggle"
+                            {hideTabBarOnScrollSelected}></md-switch>
+                    </div>
+                    <md-ripple></md-ripple>
                 </div>
             </div>
-            <div class="settings-action">
-                <md-switch id="setting-hide-tab-bar-on-scroll" class="setting-toggle"
-                    {hideTabBarOnScrollSelected}></md-switch>
-            </div>
-            <md-ripple></md-ripple>
+        </div>
+
+
+
+        <div class="footer">
+            <a href="https://wasteof.money/privacy" target="_blank">Privacy</a>
+            <a href="https://wasteof.money/rules" target="_blank">Terms</a>
+            <a href="/acknowledgements">Acknowledgements</a>
         </div>
     </div>
-
-
-
-    <div class="footer">
-        <a href="https://wasteof.money/privacy" target="_blank">Privacy</a>
-        <a href="https://wasteof.money/rules" target="_blank">Terms</a>
-        <a href="/acknowledgements">Acknowledgements</a>
-    </div>
-</div>

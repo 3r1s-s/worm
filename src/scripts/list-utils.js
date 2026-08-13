@@ -37,6 +37,9 @@ export function userRow(user) {
                 <div class="user-row-name">@${name}</div>
                 <div class="user-row-bio">${bio}</div>
             </div>
+            <div class="user-row-banner">
+                <img src="https://api.wasteof.money/users/${name}/banner?optimized=true" class="banner" alt="">
+            </div>
             <md-ripple></md-ripple>
         </a>
     `;
