@@ -228,6 +228,9 @@ export default function newpostModal(params, closeThisModal, modalWrapper) {
                             images.push(url);
                             renderAttachments();
                             modals.closeLast();
+                        }).catch((err) => {
+                            modals.closeLast();
+                            toast.show({ text: err.name === 'AbortError' ? 'Upload timed out' : 'Failed to upload image' });
                         });
                     }).catch(() => {
                         modals.closeLast();

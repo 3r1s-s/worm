@@ -39,13 +39,20 @@ export function pickImageFile() {
 }
 
 export async function uploadToImgBB(file, apiKey) {
-    const form = new FormData();
-    form.append('image', file);
-    const res = await fetch(`https://api.imgbb.com/1/upload?key=${apiKey}`, {
-        method: 'POST',
-        body: form,
-    });
-    if (!res.ok) throw new Error('ImgBB upload failed');
-    const json = await res.json();
-    return json.data.url;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 15000);
+    try {
+        const form = new FormData();
+        form.append('image', file);
+        const res = await fetch(`https://api.imgbb.com/1/upload?key=${apiKey}`, {
+            method: 'POST',
+            body: form,
+            signal: controller.signal,
+        });
+        if (!res.ok) throw new Error('ImgBB upload failed');
+        const json = await res.json();
+        return json.data.url;
+    } finally {
+        clearTimeout(timer);
+    }
 }
