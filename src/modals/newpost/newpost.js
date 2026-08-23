@@ -220,7 +220,6 @@ export default function newpostModal(params, closeThisModal, modalWrapper) {
 
                     pickImageFile().then((file) => {
                         if (!file) {
-                            console.log('aaa');
                             modals.closeLast();
                             return;
                         };
