@@ -687,6 +687,12 @@ input[type="week"]::placeholder {
     justify-content: center;
 }
 
+.unfocused .post-action::before {
+    content: "";
+    position: absolute;
+    inset: calc(-1 * var(--touch-target, 4px));
+}
+
 .post-action.disabled {
     cursor: not-allowed;
     opacity: 0.45;
