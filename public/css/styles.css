@@ -685,6 +685,7 @@ input[type="week"]::placeholder {
     padding: 4px 10px 6px 10px;
     border-radius: 100px;
     justify-content: center;
+    cursor: pointer;
 }
 
 .unfocused .post-action::before {
@@ -803,6 +804,7 @@ a.mention,
     font-weight: 500;
     color: var(--md-sys-color-on-surface);
     text-decoration: none !important;
+    cursor: pointer;
 }
 
 a.mention:hover,
