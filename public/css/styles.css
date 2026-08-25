@@ -1436,7 +1436,13 @@ a.mention:hover,
     .post.repost {
         background: var(--md-sys-color-surface-container);
     }
+
+    .post-permalink::after {
+        content: none;
+    }
 }
+
+/* Tablet */
 
 @media screen and (max-width: 1100px) and (min-width: 901px) {
     .sidebar-item {
