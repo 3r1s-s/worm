@@ -452,7 +452,7 @@ input[type="week"]::placeholder {
     content: "";
     position: absolute;
     inset: 0;
-    z-index: 1;
+    z-index: 0;
 }
 
 .post a:not(.post-permalink),
@@ -1435,10 +1435,6 @@ a.mention:hover,
 
     .post.repost {
         background: var(--md-sys-color-surface-container);
-    }
-
-    .post-permalink::after {
-        content: none;
     }
 }
 
