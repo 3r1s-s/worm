@@ -135,13 +135,13 @@
         /* border: 1px solid var(--md-sys-color-outline-variant); */
         display: flex;
         align-items: center;
-        gap: 10px;
+        /* gap: 10px; */
         position: relative;
     }
 
     .text-input input {
         margin: 0;
-        padding: 5px 24px;
+        padding: 5px 24px 5px 0px;
         box-sizing: border-box;
         font-size: 1em;
         outline: none;
@@ -152,6 +152,12 @@
         height: 100%;
         flex-grow: 1;
         font-family: inherit;
+    }
+
+    .text-input md-icon {
+        margin: 0 12px 0 15px;
+        color: var(--md-sys-color-on-surface);
+        opacity: 0.7;
     }
 
     .widget-content {
@@ -231,9 +237,9 @@
 <div class="content" data-page="explore">
     <div class="explore">
         <div class="search">
-            <div class="text-input" style="height: 44px;">
+            <div class="text-input" style="height: 50px;">
+                <md-icon name="search" width="24" height="24"></md-icon>
                 <input type="text" placeholder="Search" autocomplete="off">
-                <md-icon name="search" width="24" height="24" style="margin: 0 15px;"></md-icon>
             </div>
         </div>
         <div class="filters">
