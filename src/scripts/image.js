@@ -60,8 +60,6 @@ export async function uploadToImgBB(file, apiKey) {
 }
 
 export async function getAvgColor(imageUrl) {
-    console.log(imageUrl);
-
     return new Promise((resolve, reject) => {
         const image = new Image();
 
