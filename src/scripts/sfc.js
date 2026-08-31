@@ -50,11 +50,12 @@ export async function loadSFC(url, container, params = {}) {
             style: module.style ?? null,
             title: module.title ?? null,
             template: module.template ?? '',
+            widget: module.widget ?? null,
         };
         _sfcCache.set(url, sfc);
     }
 
-    const { scriptModule, style, title, template } = sfc;
+    const { scriptModule, style, title, template, widget } = sfc;
     const ctx = { ...params };
     let mounted = null;
     let unmount = null;
@@ -74,11 +75,26 @@ export async function loadSFC(url, container, params = {}) {
     container.innerHTML = interpolate(template, ctx);
     if (title) document.title = interpolate(title, ctx);
 
+    let widgetElements = [];
+    if (widget) {
+        const widgetArea = document.querySelector('.widget-area');
+        if (widgetArea) {
+            const temp = document.createElement('div');
+            temp.innerHTML = interpolate(widget, ctx);
+            while (temp.firstChild) {
+                const el = temp.firstChild;
+                widgetElements.push(el);
+                widgetArea.appendChild(el);
+            }
+        }
+    }
+
     if (mounted) mounted(container, ctx);
 
     container.__unmountSFC = () => {
         if (unmount) unmount(container, ctx);
         if (style) removeStyle(style);
+        widgetElements.forEach(el => el.remove());
         container.innerHTML = '';
         delete container.__unmountSFC;
     };

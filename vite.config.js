@@ -26,25 +26,37 @@ function sfcPlugin() {
                 const scriptRegex = /<script(?![^>]*\bsrc\b)[^>]*>([\s\S]*?)<\/script>/i;
                 const styleRegex = /<style[^>]*>([\s\S]*?)<\/style>/i;
                 const titleRegex = /<title[^>]*>([\s\S]*?)<\/title>/i;
+                const widgetRegex = /<widget[^>]*>([\s\S]*?)<\/widget>/i;
 
                 const scriptMatch = code.match(scriptRegex);
                 const styleMatch = code.match(styleRegex);
                 const titleMatch = code.match(titleRegex);
+                const widgetMatch = code.match(widgetRegex);
 
                 let script = scriptMatch?.[1]?.trim() ?? '';
                 let style = styleMatch?.[1]?.trim() ?? '';
                 let title = titleMatch?.[1]?.trim() ?? '';
+                let widget = widgetMatch?.[1]?.trim() ?? '';
 
                 let template = code
                     .replace(/<script[^>]*>[\s\S]*?<\/script>/ig, '')
                     .replace(/<style[^>]*>[\s\S]*?<\/style>/ig, '')
                     .replace(/<title[^>]*>[\s\S]*?<\/title>/ig, '')
+                    .replace(/<widget[^>]*>[\s\S]*?<\/widget>/ig, '')
                     .trim();
 
                 if (style) {
                     style = style
                         .replace(/\s+/g, ' ')
                         .replace(/\s*([\{\}\:\;\,])\s*/g, '$1')
+                        .trim();
+                }
+
+                if (widget) {
+                    widget = widget
+                        .replace(/>\s+</g, '><')
+                        .replace(/[\r\n]+/g, ' ')
+                        .replace(/\s{2,}/g, ' ')
                         .trim();
                 }
 
@@ -64,6 +76,7 @@ function sfcPlugin() {
                 outputCode += `\nexport const template = ${JSON.stringify(template)};\n`;
                 outputCode += `export const style = ${JSON.stringify(style)};\n`;
                 outputCode += `export const title = ${JSON.stringify(title)};\n`;
+                outputCode += `export const widget = ${JSON.stringify(widget)};\n`;
 
                 return {
                     code: outputCode,

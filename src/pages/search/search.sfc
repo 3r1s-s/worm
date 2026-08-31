@@ -1,8 +1,11 @@
 <script>
-    import { api } from "/src/scripts/api.js";
+    import { api, apiSWR } from "/src/scripts/api.js";
     import { PostCard } from "/src/components/w-post.js";
     import { router } from "/src/scripts/router.js";
     import { userRow } from "/src/scripts/list-utils.js";
+    import { renderTopUsers, initTopUsersSkeletons } from "/src/scripts/widgets.js";
+
+    let _cancelUsers = null;
 
     export function setup(ctx) {
         const params = new URLSearchParams(location.search);
@@ -34,6 +37,8 @@
         const tabs = root.querySelectorAll('.tab');
         const postsContainer = root.querySelector('#posts');
         const usersContainer = root.querySelector('#users');
+
+        initTopUsersSkeletons();
 
         tabs.forEach(tab => {
             tab.addEventListener('click', () => {
@@ -87,6 +92,8 @@
             renderSearchResults(results, postsContainer, usersContainer);
         });
 
+        _cancelUsers = apiSWR('/explore/users/top', {}, renderTopUsers);
+
         document.querySelector('.search input').addEventListener('keydown', event => {
             if (event.key === 'Enter') {
                 router.navigate(`/search?q=${encodeURIComponent(event.target.value.trim())}`);
@@ -120,6 +127,7 @@
     }
 
     export function unmount() {
+        if (_cancelUsers) { _cancelUsers(); _cancelUsers = null; }
     }
 </script>
 
@@ -281,6 +289,48 @@
         white-space: nowrap;
     }
 
+    .widget-content {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        margin-top: 0.5rem;
+    }
+
+    .nameplate {
+        display: flex;
+        padding: 5px 0.5rem;
+        border-radius: 4px;
+        align-items: center;
+        box-sizing: border-box;
+        position: relative;
+        overflow: hidden;
+        z-index: 1;
+        width: 100%;
+
+        text-decoration: none !important;
+        background: transparent;
+        color: var(--md-sys-color-on-surface);
+    }
+
+    .nameplate:first-child {
+        border-top-left-radius: 12px;
+        border-top-right-radius: 12px;
+    }
+
+    .nameplate:last-child {
+        border-bottom-left-radius: 12px;
+        border-bottom-right-radius: 12px;
+    }
+
+    .nameplate-pfp {
+        border-radius: 50%;
+        width: 30px;
+        height: 30px;
+        overflow: hidden;
+        flex-shrink: 0;
+        margin-right: 8px;
+    }
+
     #posts,
     #users {
         display: flex;
@@ -303,6 +353,18 @@
 </style>
 <title>Search - Worm</title>
 <w-titlebar w-title="Results for &quot;{query}&quot;" show-back="true"></w-titlebar>
+
+<widget>
+    <div class="widget top-users" id="top-users">
+        <h3 class="widget-title">
+            <md-icon name="trending" width="18" height="18"></md-icon>
+            <span>Top Users</span>
+        </h3>
+        <div class="widget-content" style="padding: 0px;">
+        </div>
+    </div>
+</widget>
+
 <div class="content" data-page="search">
     <div class="explore">
         <div class="search">

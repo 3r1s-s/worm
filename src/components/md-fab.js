@@ -2,7 +2,7 @@ class MdFab extends HTMLElement {
     static formAssociated = true;
 
     static get observedAttributes() {
-        return ["disabled", "type", "variant", "size", "extended", "href", "submit"];
+        return ["disabled", "type", "variant", "size", "extended", "href", "target", "submit"];
     }
 
     constructor() {
@@ -12,7 +12,11 @@ class MdFab extends HTMLElement {
     }
 
     connectedCallback() {
-        this._render();
+        const tag = this.getAttribute("href") ? "a" : "button";
+        const current = this.shadowRoot.querySelector("button, a");
+        if (!current || current.tagName.toLowerCase() !== tag) {
+            this._render();
+        }
         this._sync();
     }
 
@@ -28,6 +32,7 @@ class MdFab extends HTMLElement {
 
     _render() {
         const href = this.getAttribute("href");
+        const target = this.getAttribute("target");
         const tag = href ? "a" : "button";
 
         this.shadowRoot.innerHTML = `
@@ -194,6 +199,9 @@ class MdFab extends HTMLElement {
 
         if (href) {
             this.btn.setAttribute("href", href);
+            if (target) {
+                this.btn.setAttribute("target", target);
+            }
         }
 
         this.btn.addEventListener("click", (e) => {
@@ -215,11 +223,15 @@ class MdFab extends HTMLElement {
         const type = this.getAttribute("type");
         const variant = this.getAttribute("variant");
         const size = this.getAttribute("size");
+        const target = this.getAttribute("target");
 
         if (this.btn.tagName.toLowerCase() === "button") {
             const isSubmit = this.hasAttribute("submit") || type === "submit";
             this.btn.type = isSubmit ? "submit" : (type === "reset" ? "reset" : "button");
             this.btn.disabled = this.disabled;
+        } else if (this.btn.tagName.toLowerCase() === "a") {
+            if (target) this.btn.setAttribute("target", target);
+            else this.btn.removeAttribute("target");
         }
 
         this.btn.classList.toggle("primary", variant === "primary");

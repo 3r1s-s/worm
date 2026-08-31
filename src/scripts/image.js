@@ -1,3 +1,5 @@
+import { sourceColorFromImage, hexFromArgb } from "@material/material-color-utilities";
+
 export function uploadImage() {
     return new Promise((resolve, reject) => {
         const input = document.createElement('input');
@@ -55,4 +57,29 @@ export async function uploadToImgBB(file, apiKey) {
     } finally {
         clearTimeout(timer);
     }
+}
+
+export async function getAvgColor(imageUrl) {
+    console.log(imageUrl);
+
+    return new Promise((resolve, reject) => {
+        const image = new Image();
+
+        image.crossOrigin = "Anonymous";
+
+        image.onload = async () => {
+            try {
+                const dominantArgb = await sourceColorFromImage(image);
+                resolve(hexFromArgb(dominantArgb));
+            } catch (err) {
+                reject(new Error("Color extraction failed: " + err.message));
+            }
+        };
+
+        image.onerror = (err) => {
+            reject(new Error("Failed to load image from URL structure: " + imageUrl));
+        };
+
+        image.src = imageUrl;
+    });
 }

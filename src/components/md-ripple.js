@@ -60,9 +60,13 @@ class MdRipple extends HTMLElement {
         `;
 
         this.surface = this.shadowRoot.getElementById("surface");
-        this.target = this.getAttribute("for") ? document.getElementById(this.getAttribute("for")) : this.getRootNode().host || this.parentElement;
+        const forId = this.getAttribute("for");
+        const root = this.getRootNode();
+        this.target = forId
+            ? document.getElementById(forId)
+            : (this.parentElement || (root && root.host instanceof Element ? root.host : null));
 
-        if (this.target) {
+        if (this.target && this.target instanceof Element) {
             const style = getComputedStyle(this.target);
             if (style.position === 'static') {
                 this.target.style.position = 'relative';
@@ -79,7 +83,7 @@ class MdRipple extends HTMLElement {
     }
 
     disconnectedCallback() {
-        if (this.target) {
+        if (this.target && typeof this.target.removeEventListener === "function") {
             this.target.removeEventListener("pointerdown", this.handlePointerDown);
             this.target.removeEventListener("pointerenter", this.handlePointerEnter);
             this.target.removeEventListener("pointerleave", this.handlePointerLeave);
@@ -87,7 +91,7 @@ class MdRipple extends HTMLElement {
     }
 
     handlePointerEnter() {
-        if (this.target.hasAttribute("disabled")) return;
+        if (!this.target || (this.target.hasAttribute && this.target.hasAttribute("disabled"))) return;
         this.surface.classList.add("hovered");
     }
 
@@ -96,7 +100,7 @@ class MdRipple extends HTMLElement {
     }
 
     handlePointerDown(event) {
-        if (this.target.hasAttribute("disabled")) return;
+        if (!this.target || (this.target.hasAttribute && this.target.hasAttribute("disabled"))) return;
 
         const rect = this.getBoundingClientRect();
         const x = event.clientX - rect.left;
@@ -154,11 +158,15 @@ class MdRipple extends HTMLElement {
             }, delay);
 
             window.removeEventListener("pointerup", removeRipple);
-            this.target.removeEventListener("pointerleave", removeRipple);
+            if (this.target && typeof this.target.removeEventListener === "function") {
+                this.target.removeEventListener("pointerleave", removeRipple);
+            }
         };
 
         window.addEventListener("pointerup", removeRipple);
-        this.target.addEventListener("pointerleave", removeRipple);
+        if (this.target && typeof this.target.addEventListener === "function") {
+            this.target.addEventListener("pointerleave", removeRipple);
+        }
     }
 }
 

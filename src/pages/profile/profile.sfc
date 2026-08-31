@@ -6,6 +6,8 @@
     import { createLoadMoreButton, findUserInList, listIsLastPage, listItems, setLoadMoreLoading } from "/src/scripts/list-utils.js";
     import { toast } from "/src/components/md-toast.js";
     import { modals } from '/src/components/md-modals.js';
+    import { getAvgColor } from "/src/scripts/image.js";
+    import { doSearch } from "/src/scripts/widgets.js";
 
     let _cancelProfile = null;
     let _postsRequestId = 0;
@@ -95,6 +97,13 @@
                 document.getElementById('profile-buttons').style.display = 'block';
             });
         }
+
+        getAvgColor('https://api.wasteof.money/users/' + user.name + '/picture').then((bannerColor) => {
+            const g = document.querySelector('.banner');
+            if (g) {
+                g.style.backgroundColor = bannerColor;
+            }
+        }).catch(err => console.error("Could not extract PFP color:", err));
     }
 
     function getDirectFollowState(user) {
@@ -234,6 +243,8 @@
         _loadMoreButton.addEventListener('click', loadPosts);
         document.getElementById('loader')?.insertAdjacentElement('afterend', _loadMoreButton);
         loadPosts();
+
+        doSearch();
     }
 
     export function unmount() {
@@ -253,7 +264,7 @@
         height: 256px;
         margin-bottom: -10%;
         width: 100%;
-        background-color: var(--md-sys-color-surface-container);
+        background-color: var(--md-sys-color-surface-container-low);
         overflow: hidden;
         border-radius: 4px;
         position: relative;
@@ -456,6 +467,39 @@
         margin-left: 4px;
     }
 
+    .text-input {
+        border-radius: 100px;
+        width: 100%;
+        box-sizing: border-box;
+        height: 32px;
+        background: var(--md-sys-color-surface-container);
+        display: flex;
+        align-items: center;
+        position: relative;
+    }
+
+    .text-input input {
+        margin: 0;
+        padding: 5px 24px 5px 0px;
+        box-sizing: border-box;
+        font-size: 1em;
+        outline: none;
+        border: none;
+        background: transparent;
+        caret-color: var(--md-sys-color-on-surface);
+        color: var(--md-sys-color-on-surface);
+        height: 100%;
+        flex-grow: 1;
+        width: 100%;
+        font-family: inherit;
+    }
+
+    .text-input md-icon {
+        margin: 0 12px 0 15px;
+        color: var(--md-sys-color-on-surface);
+        opacity: 0.7;
+    }
+
     @media (max-width: 900px) {
         .content {
             padding-top: 0;
@@ -485,11 +529,20 @@
 </style>
 <title>@{username} - Worm</title>
 <w-titlebar w-title="@{username}" show-back="true" transparent="true"></w-titlebar>
+
+<widget>
+    <div class="text-input" style="height: 50px;">
+        <md-icon name="search" width="24" height="24"></md-icon>
+        <input type="text" placeholder="Search" autocomplete="off" id="search-widget-input">
+    </div>
+</widget>
+
 <div class="content" data-page="feed">
     <div class="profile-area">
         <div class="banner">
             <img src="https://api.wasteof.money/users/{username}/banner?optimized=true" class="profile-banner">
-            <img src="https://api.wasteof.money/users/{username}/banner" class="profile-banner banner-full" onload="this.classList.add('loaded')">
+            <img src="https://api.wasteof.money/users/{username}/banner" class="profile-banner banner-full"
+                onload="this.classList.add('loaded')">
         </div>
         <div class="profile-info">
             <div class="profile-section" style="width: 128px;">
