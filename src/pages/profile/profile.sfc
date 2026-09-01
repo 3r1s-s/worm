@@ -4,6 +4,7 @@
     import { PostCard } from "/src/components/w-post.js";
     import { loadPage } from "/src/scripts/router.js";
     import { createLoadMoreButton, findUserInList, listIsLastPage, listItems, setLoadMoreLoading } from "/src/scripts/list-utils.js";
+    import { joinedAgo } from "/src/scripts/utils.js";
     import { toast } from "/src/components/md-toast.js";
     import { modals } from '/src/components/md-modals.js';
     import { getAvgColor } from "/src/scripts/image.js";
@@ -36,8 +37,25 @@
         if (followingEl) followingEl.innerText = user.stats?.following || 0;
 
         const dateEl = document.getElementById('user-date');
+        dateEl.innerText = joinedAgo(user.history?.joined || Date.now());
+
+        //stats
+
+        const statsBio = document.getElementById('stats-bio');
+        if (statsBio) statsBio.innerHTML = user.bio || '';
+
+        const statsFollowers = document.getElementById('stats-followers');
+        if (statsFollowers) statsFollowers.innerText = user.stats?.followers || 0;
+
+        const statsFollowing = document.getElementById('stats-following');
+        if (statsFollowing) statsFollowing.innerText = user.stats?.following || 0;
+
+        const statsPosts = document.getElementById('stats-posts');
+        if (statsPosts) statsPosts.innerText = user.stats?.posts || 0;
+
+        const statsDate = document.getElementById('stats-date');
         const joinedDate = new Date(user.history?.joined || Date.now());
-        if (dateEl) dateEl.innerText = 'Joined: ' + joinedDate.toLocaleDateString();
+        if (statsDate) statsDate.innerText = joinedDate.toLocaleDateString();
 
         if (user.verified) {
             const badge = document.getElementById('verified');
@@ -500,6 +518,72 @@
         opacity: 0.7;
     }
 
+    .nameplate {
+        display: flex;
+        padding: 5px 0.5rem;
+        border-radius: 4px;
+        align-items: center;
+        box-sizing: border-box;
+        position: relative;
+        overflow: hidden;
+        z-index: 1;
+        width: 100%;
+        text-decoration: none !important;
+        background: transparent;
+        color: var(--md-sys-color-on-surface);
+    }
+
+    .nameplate:first-child {
+        border-top-left-radius: 12px;
+        border-top-right-radius: 12px;
+    }
+
+    .nameplate:last-child {
+        border-bottom-left-radius: 12px;
+        border-bottom-right-radius: 12px;
+    }
+
+    .nameplate-pfp {
+        border-radius: 50%;
+        width: 30px;
+        height: 30px;
+        overflow: hidden;
+        flex-shrink: 0;
+        margin-right: 8px;
+    }
+
+    .column {
+        flex-grow: 1;
+        flex-basis: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+    }
+
+    .widget-stats {
+        display: flex;
+        width: 100%;
+    }
+
+    .widget-title {
+        padding-top: 0.75rem;
+        padding-bottom: 0;
+    }
+
+    .stats-bio {
+        font-size: 14px;
+    }
+
+    .stat-name {
+        font-size: 14px;
+        font-weight: 500;
+    }
+
+    .stat-num {
+        font-size: 14px;
+        font-weight: 400;
+    }
+
     @media (max-width: 900px) {
         .content {
             padding-top: 0;
@@ -534,6 +618,44 @@
     <div class="text-input" style="height: 50px;">
         <md-icon name="search" width="24" height="24"></md-icon>
         <input type="text" placeholder="Search" autocomplete="off" id="search-widget-input">
+    </div>
+    <div class="widget" id="widget-user">
+        <div class="nameplate" style="--banner:url(https://api.wasteof.money/users/{username}/banner);">
+            <div class="nameplate-pfp">
+                <img src="https://api.wasteof.money/users/{username}/picture" class="pfp" alt="">
+            </div>
+            <div class="nameplate-info">
+                <div class="nameplate-header">
+                    <div class="nameplate-author">
+                        <span>@{username}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <h3 class="widget-title"><span>About Me</span>
+        </h3>
+        <div class="widget-content" id="bio-content">
+            <div class="stats-bio" id="stats-bio">{bio}</div>
+        </div>
+        <h3 class="widget-title"><span>Statistics</span>
+        </h3>
+        <div class="widget-content">
+            <div class="widget-stats">
+
+                <div class="column">
+                    <span class="stat-name">Followers</span>
+                    <span class="stat-name">Following</span>
+                    <span class="stat-name">Joined</span>
+                    <span class="stat-name">Posts</span>
+                </div>
+                <div class="column">
+                    <span class="stat-num" id="stats-followers"></span>
+                    <span class="stat-num" id="stats-following"></span>
+                    <span class="stat-num" id="stats-date"></span>
+                    <span class="stat-num" id="stats-posts"></span>
+                </div>
+            </div>
+        </div>
     </div>
 </widget>
 
