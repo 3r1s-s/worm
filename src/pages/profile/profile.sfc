@@ -100,7 +100,7 @@
 
         getAvgColor('https://api.wasteof.money/users/' + user.name + '/picture').then((bannerColor) => {
             const g = document.querySelector('.banner');
-            if (g) {
+            if (g && user.custom_banner == false) {
                 g.style.backgroundColor = bannerColor;
             }
         }).catch(err => console.error("Could not extract PFP color:", err));
@@ -230,7 +230,7 @@
 
     export function mounted(container, params) {
         const username = params.username;
-        _cancelProfile = apiSWR(`/users/${username}`, {}, (data) => {
+        _cancelProfile = apiSWR(`/users/${username}?includeHasMedia`, {}, (data) => {
             renderProfile(data);
             cacheUser(username, data);
         }, () => loadPage('404'));
