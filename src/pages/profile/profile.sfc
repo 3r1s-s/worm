@@ -243,6 +243,7 @@
         params.followers = '<span class="skeleton" style="width: 30px; display: inline-block; border-radius: 4px;">&nbsp;</span>';
         params.following = '<span class="skeleton" style="width: 30px; display: inline-block; border-radius: 4px;">&nbsp;</span>';
         params.joined = '<span class="skeleton" style="width: 80px; display: inline-block; border-radius: 4px;">&nbsp;</span>';
+        params.posts = '<span class="skeleton" style="width: 30px; display: inline-block; border-radius: 4px;">&nbsp;</span>';
         params.pinned = '<div id="pinned-container"></div>';
     }
 
@@ -649,10 +650,10 @@
                     <span class="stat-name">Posts</span>
                 </div>
                 <div class="column">
-                    <span class="stat-num" id="stats-followers"></span>
-                    <span class="stat-num" id="stats-following"></span>
-                    <span class="stat-num" id="stats-date"></span>
-                    <span class="stat-num" id="stats-posts"></span>
+                    <span class="stat-num" id="stats-followers">{followers}</span>
+                    <span class="stat-num" id="stats-following">{following}</span>
+                    <span class="stat-num" id="stats-date">{joined}</span>
+                    <span class="stat-num" id="stats-posts">{posts}</span>
                 </div>
             </div>
         </div>
