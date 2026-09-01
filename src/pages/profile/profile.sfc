@@ -98,12 +98,12 @@
             });
         }
 
-        getAvgColor('https://api.wasteof.money/users/' + user.name + '/picture').then((bannerColor) => {
-            const g = document.querySelector('.banner');
-            if (g && user.custom_banner == false) {
-                g.style.backgroundColor = bannerColor;
-            }
-        }).catch(err => console.error("Could not extract PFP color:", err));
+        if (user.custom_banner == false) {
+            getAvgColor('https://api.wasteof.money/users/' + user.name + '/picture').then((bannerColor) => {
+                const g = document.querySelector('.banner');
+                if (g) g.style.backgroundColor = bannerColor;
+            }).catch(err => console.error("Could not extract PFP color:", err));
+        }
     }
 
     function getDirectFollowState(user) {
