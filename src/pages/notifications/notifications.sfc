@@ -22,12 +22,15 @@
     let _cancelUnread = null;
     let _cancelRead = null;
     let _autoMarkTimer = null;
+    let _notifEvent = null;
+    let _containerRef = null;
 
     const loader = '<div style="display:flex;justify-content:center;padding:1.5rem;"><md-loader></md-loader></div>';
 
     export function setup(ctx) { }
 
     export function mounted(container, ctx = {}) {
+        _containerRef = container;
         const unreadContainer = container.querySelector('#unread');
         const readContainer = container.querySelector('#read');
         const segmentItems = container.querySelectorAll('.segment-item');
@@ -81,7 +84,8 @@
             });
         });
 
-        container.addEventListener('click', e => {
+        _notifEvent = (e) => {
+            if (e.target.dataset.action === 'profile') return;
             const notif = e.target.closest('.notification');
             if (notif) {
                 const type = notif.dataset.type;
@@ -100,7 +104,9 @@
                     router.navigate(`/@${wallOwner}/wall`);
                 }
             }
-        });
+        }
+
+        container.addEventListener('click', _notifEvent);
     }
 
     export function unmount() {
@@ -108,6 +114,12 @@
         if (_cancelRead) { _cancelRead(); _cancelRead = null; }
         clearTimeout(_autoMarkTimer);
         _autoMarkTimer = null;
+
+        if (_containerRef && _notifEvent) {
+            _containerRef.removeEventListener('click', _notifEvent);
+            _notifEvent = null;
+            _containerRef = null;
+        }
     }
 
     function createNotification(data) {
