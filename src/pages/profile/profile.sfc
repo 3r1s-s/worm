@@ -358,6 +358,7 @@
     .profile-name .username {
         font-size: 1.4rem;
         font-weight: 600;
+        text-wrap: nowrap;
     }
 
     .follow-button {
