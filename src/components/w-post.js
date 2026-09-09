@@ -132,6 +132,16 @@ export function formatPost(html) {
 
     walk(doc.body);
 
+    doc.body.querySelectorAll('p').forEach(p => {
+        if (p.querySelector('p')) {
+            const fragment = document.createDocumentFragment();
+            while (p.firstChild) {
+                fragment.appendChild(p.firstChild);
+            }
+            p.replaceWith(fragment);
+        }
+    });
+
     return doc.body.innerHTML;
 
     function walk(node) {
@@ -191,6 +201,10 @@ export function formatPost(html) {
             return match;
         });
 
-        return result.replace(/\n/g, '<br>');
+        if (result.includes('\n')) {
+            if (!result.trim()) return result;
+            return result.split('\n').map(line => `<p>${line}</p>`).join('');
+        }
+        return result;
     }
 }

@@ -10,7 +10,6 @@
 // ` to code
 // ``` to code block
 
-
 export default function parse(markdown) {
     let html = markdown;
 
@@ -30,10 +29,10 @@ export default function parse(markdown) {
 
     const blockTags = /^<(h[1-6]|p|ul|ol|li|blockquote|pre|div|img|a|figure|hr|table|thead|tbody|tr|th|td)\b/i;
 
-    html = html
-        .split('\n')
-        .map(line => (line.trim() && !blockTags.test(line.trim()) ? `<p>${line}</p>` : line))
-        .join('\n');
+    // html = html
+    //     .split('\n')
+    //     .map(line => (line.trim() && !blockTags.test(line.trim()) ? `<p>${line}</p>` : line))
+    //     .join('\n');
 
     return html;
 }
